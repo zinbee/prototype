@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
-    --pink:#ec5f92; --pink-dark:#bd2f63; --pink-soft:#ffeef4; --pink-mid:#ffd3e2; --req-line:#f092b6;
+    --pink:#ec5f92; --pink-dark:#bd2f63; --pink-soft:#ffeef4; --pink-mid:#ffd3e2; --req-line:#4aa8e0;
     --ink:#3a2b33; --muted:#755a68; --line:#f3dbe4; --bg:#fff7fa; --card:#fff;
     --mint:#2fbfa5; --mint-dark:#0e7561; --amber:#f5a623; --violet:#8b6fd8; --sky:#4aa8e0; --red:#d63d3d;
     --shadow:0 4px 16px rgba(214,65,120,.10);
@@ -168,11 +168,12 @@
   label.field{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px;text-align:left;}
   input[type=text],input[type=search],input[type=password],input[type=datetime-local],input[type=date],input[type=number],input[type=time],select,textarea{width:100%;padding:13px 14px;border:2px solid var(--line);
     border-radius:12px;font-size:16px;background:#fff;color:var(--ink);outline:none;}
-  /* 必須項目の入力枠は、任意項目（通常の --line）と区別するためテーマ色寄りの
-     中間ピンクにする。フォーカス時は従来どおり濃いピンク（--pink）が勝ち、
-     エラー枠（.input-invalid の赤）が付いた場合はそちらが最優先になる */
+  /* 必須項目の入力枠は、任意項目（通常の --line）と区別するため青にする
+     （エラーの赤と似ないよう赤系を避ける。2026-12-25決定）。
+     フォーカス時は従来どおり濃いピンク（--pink）が勝ち、
+     エラー（.input-invalid）が付いた場合は濃い赤の枠＋薄い赤の背景が最優先になる */
   input.req-input,select.req-input,textarea.req-input{border-color:var(--req-line);}
-  input.req-input.input-invalid,select.req-input.input-invalid,textarea.req-input.input-invalid{border-color:var(--red);}
+  input.input-invalid,select.input-invalid,textarea.input-invalid{border-color:var(--red);background:#fdf1f1;}
   input:focus,select:focus,textarea:focus{border-color:var(--pink);}
   textarea{resize:vertical;line-height:1.6;font-family:inherit;}
   .notif-body{white-space:pre-wrap;line-height:1.75;font-size:14.5px;margin-top:12px;}
@@ -3024,7 +3025,34 @@ const state = {
      applyDeadline:"2026/08/20", applyDeadlineISO:"2026-08-20T23:59", resultAtISO:null,
      payDeadline:"購入済み", payDeadlineISO:"2026-08-20T23:59", userPayDeadline:null,
      reminder:{daysBefore:0,time:"19:00"},
-     expenses:{ticket:0,fee:0,goods:0,cd:0,transport:0,lodging:0}}
+     expenses:{ticket:0,fee:0,goods:0,cd:0,transport:0,lodging:0}},
+    /* 開催状態のサンプル：中止（返金あり）／延期／中止のリリースイベント（返金なし） */
+    {id:93, title:"サンプル ウィンタースペシャルライブ", date:"2026-12-28", time:"18:00開演", doorsTime:"17:30", venue:"サンプルホール",
+     format:"現地", status:"参加予定", ticketTypeIndex:0, ticketQty:1, ticketPurchaseDate:"2026-12-10", emoji:"❄️", color:"#e3f0ff", eventType:"ライブ",
+     hostStatus:"中止", refundAvailable:true,
+     description:"主催側の都合で中止になったライブ（サンプル）。チケット代は返金レコードを記録するまで集計に残り、ホームの「今やるべきこと」で返金記録を促す。",
+     url:"", tickets:[{name:"全席指定",price:8500,fee:330,isStreaming:false,bonusGoodsIds:[],perkNames:[]}], systems:[],
+     applyDeadline:"2026/12/01", applyDeadlineISO:"2026-12-01T23:59", resultAtISO:null,
+     payDeadline:"購入済み", payDeadlineISO:"2026-12-10T23:59", userPayDeadline:null,
+     reminder:{daysBefore:0,time:"19:00"},
+     expenses:{ticket:8500,fee:330,goods:0,cd:0,transport:0,lodging:0,refund:0}},
+    {id:94, title:"サンプル ニューイヤートークイベント", date:"2027-01-10", time:"15:00開演", doorsTime:"14:30", venue:"サンプル会館",
+     format:"現地", status:"参加予定", ticketTypeIndex:0, ticketQty:1, ticketPurchaseDate:"2026-12-08", emoji:"🎍", color:"#fff0d6", eventType:"ファンミーティング",
+     hostStatus:"延期", refundAvailable:true, originalDate:"2026-12-30", originalTime:"15:00開演", originalDoorsTime:"14:30",
+     description:"2026-12-30から2027-01-10へ延期になったトークイベント（サンプル）。当初の開催日時は保持される。",
+     url:"", tickets:[{name:"全席指定",price:6000,fee:330,isStreaming:false,bonusGoodsIds:[],perkNames:[]}], systems:[],
+     applyDeadline:"2026/12/01", applyDeadlineISO:"2026-12-01T23:59", resultAtISO:null,
+     payDeadline:"購入済み", payDeadlineISO:"2026-12-08T23:59", userPayDeadline:null,
+     reminder:{daysBefore:0,time:"19:00"},
+     expenses:{ticket:6000,fee:330,goods:0,cd:0,transport:0,lodging:0,refund:0}},
+    {id:95, title:"サンプル 2ndアルバム発売記念イベント 握手会（サンプル店舗）", date:"2027-02-20", time:"12:00開始", venue:"サンプル店舗",
+     format:"現地", status:"参加予定", ticketTypeIndex:null, emoji:"💿", color:"#d9f5ee", eventType:"リリースイベント", releaseWorkIds:[1],
+     hostStatus:"中止", refundAvailable:false,
+     description:"中止になったリリースイベント（サンプル）。この形式では返金がないため、管理者が「返金なし」を選んでおり、返金記録の促しは出ない。",
+     url:"", tickets:[], systems:[], applyDeadline:"要確認", applyDeadlineISO:null, resultAtISO:null,
+     payDeadline:"要確認", payDeadlineISO:null, userPayDeadline:null,
+     reminder:{daysBefore:0,time:"19:00"},
+     expenses:{ticket:0,fee:0,goods:0,cd:9900,transport:0,lodging:0,refund:0}}
   ],
   pending: [
     {id:101, type:"イベント", title:"サンプル トークショー", by:"友人Aさん", applicantId:2, mine:false,
@@ -4800,7 +4828,9 @@ function hasStreaming(e){ return !!(e && String(e.format||"").includes("配信")
    配信がないイベントでは常に出さない（二重管理を避け、配信の管理は
    このチェックだけにする）。 */
 function streamingWatchEnabled(e,part){
-  if(!hasStreaming(e)) return false;
+  /* 「配信で見る」を出すのは現地+配信のときだけ（2026-12-25決定）。
+     現地のみは配信が無く、配信のみは参加済みと同義になるため出さない */
+  if(!e||e.format!=="現地+配信") return false;
   if(part && typeof part.streamingWatch==="boolean") return part.streamingWatch;
   if(e && typeof e.streamingWatch==="boolean") return e.streamingWatch;
   return true;
@@ -4916,7 +4946,9 @@ function allPhases(e){
 function hasSystems(e){ return !!(e.systems && e.systems.length); }
 function repStatus(e){
   const statuses=allPhases(e).map(p=>p.status||null);
-  if(!allPhases(e).length) statuses.push(e.status||null);
+  /* 部があるイベントは部ごとのステータスだけから導出する
+     （全体ステータスと二重管理にしない。2026-12-24決定） */
+  if(!allPhases(e).length && !eventParts(e).length) statuses.push(e.status||null);
   eventParts(e).forEach(part=>statuses.push(part.status||null));
   return statuses.reduce((best,st)=>
     statusRank(st) > statusRank(best) ? st : best, null);
@@ -4927,6 +4959,15 @@ function repStatus(e){
    記録は残すが、自分の一覧・カレンダーでは初期非表示にし、
    親イベントの参加登録済み件数・支出合計にも含めない */
 function isCancelledEvent(e){ const r=repStatus(e); return r==="キャンセル"||r==="落選"; }
+/* 主催側の開催状態（開催予定／延期／中止）。利用者の参加ステータスの
+   キャンセルとは別物で、管理者がイベント登録・編集で持たせる */
+function hostStatusOf(e){ return e&&["延期","中止"].includes(e.hostStatus)?e.hostStatus:"開催予定"; }
+function isHostCancelled(e){ return hostStatusOf(e)==="中止"; }
+function isHostPostponed(e){ return hostStatusOf(e)==="延期"; }
+function hostStatusPillHtml(e){
+  const s=hostStatusOf(e);
+  return s==="中止"?'<span class="pill red">🚫 中止</span>':s==="延期"?'<span class="pill amber">🕐 延期</span>':"";
+}
 function isActiveRegisteredEvent(e){ return isRegisteredEvent(e)&&!isCancelledEvent(e); }
 function isRegisteredEvent(e){ return repStatus(e)!==null; }
 function findPhase(e,phaseId){
@@ -5689,7 +5730,7 @@ function eventCard(e,showDaysLeft){
         ${releaseWorkLineHtml(e)}
         ${eventParts(e).length?`<div class="muted small">🕐 ${eventParts(e).map(part=>esc(partLabel(part))+"［"+statusLabel(part.status||null)+"］").join("／")}</div>`:""}
         <div style="margin-top:5px">
-          ${eventCardPills(e,`<span class="pill ${statusPill(repStatus(e))}">${cancelled?"🚫 ":""}${statusLabel(repStatus(e))}</span>`)}
+          ${eventCardPills(e,hostStatusPillHtml(e)+`<span class="pill ${statusPill(repStatus(e))}">${cancelled?"🚫 ":""}${statusLabel(repStatus(e))}</span>`)}
         </div>
       </div>
       <div style="color:var(--muted)">›</div>
@@ -6052,7 +6093,7 @@ function helpItems(){
     {cat:"値段・CSV",title:"商品マスタCSV",gate:"productCsv",body:"<p>商品マスタ（グッズ・CD）を編集して取り込むと、まとめて更新・追加できます。商品IDが空欄の行は新規追加で、行を消しても削除されません。直接反映できない部分は申請・リクエストとして送られます。</p>"+guide("productCsv"),
      kw:"商品マスタcsv csv 商品マスタ 一括更新 一括追加 しょうひんますたしーえすぶい しーえすぶい しょうひんますた いっかつこうしん いっかつついか",
      go:"priceUpdate",goLabel:"商品の値段を開く"},
-    {cat:"値段・CSV",title:"自分のデータCSV",body:"<p>自分の参加・支出データ用で、商品マスタCSVとは別です。</p>"+guide("ownCsv"),
+    {cat:"値段・CSV",title:"自分のデータCSV",body:"<p>自分の参加・支出データ用です。</p>"+guide("ownCsv"),
      kw:"自分のデータcsv csv 自分のデータ エクスポート じぶんのでーたしーえすぶい しーえすぶい じぶんのでーた えくすぽーと",
      go:"csv",goLabel:"自分のデータCSVを開く"},
     {cat:"CD・グッズ",title:"イベント物販（商品一覧）",body:"<p>イベントが発表されたあと、物販情報が出た時点でイベント詳細の「物販」タブから登録・申請できます（未登録でもボタンが出ます）。新商品の登録が基本で、既存商品の販売も選べます。直接登録できない人は申請し、管理者の承認後に公開されます。登録済みの内容も同じボタンから追加・変更できます。昼・夜公演などで物販が同じ場合は、共通の物販情報として複数イベントに紐付けられ、修正は全イベントに反映されます。昼公演のみ・夜公演のみ販売の商品は「このイベントだけ」として個別追加でき、他のイベントには出ません。買うときはイベント詳細の「物販」タブ、または支出登録のグッズからそのイベントの商品を選んで登録します。</p>",
@@ -6091,6 +6132,18 @@ function helpItems(){
     ||(i.gate==="priceUpdate"&&canAdminFeature("priceUpdate"))
     ||(i.gate==="productCsv"&&canUseProductCsv()));
 }
+/* ヘルプの長い段落は文ごとに改行して読みやすくする（文言自体は変えない）。
+   <b>以外のタグを含む段落は構造を壊さないようそのままにする */
+function helpReadableBody(body){
+  return String(body||"").replace(/<p>([\s\S]*?)<\/p>/g,(m,inner)=>{
+    const plain=inner.replace(/<[^>]+>/g,"");
+    if(plain.length<=90) return m;
+    if(inner.replace(/<\/?b>/g,"").includes("<")) return m;
+    const parts=inner.split("。").map(s=>s.trim()).filter(Boolean);
+    if(parts.length<2) return m;
+    return "<p>"+parts.join("。<br>")+"。</p>";
+  });
+}
 function helpListHtml(){
   const q=state.helpQuery||"";
   const items=filterByQuery(helpItems(),q,
@@ -6104,7 +6157,7 @@ function helpListHtml(){
     if(!list.length) return "";
     return `<h3 class="sec">${cat}</h3>`+list.map(i=>
       `<details class="help-item"${q?" open":""}><summary><span class="help-title">${esc(i.title)}</span></summary>
-        <div class="help-body">${i.body}
+        <div class="help-body">${helpReadableBody(i.body)}
         <button type="button" class="btn sub small-btn" onclick="helpGo('${i.go}')">${esc(i.goLabel)} ›</button></div></details>`).join("");
   }).join("");
 }
@@ -6158,6 +6211,21 @@ function homeTodoItems(spent,budget,pct){
   };
   const items=[];
   const deadlineIcon={"入金期限":"💳","当落発表":"🎫","申込期限":"🎫","応募期限":"💿"};
+  /* 中止イベントの返金記録は、通知ではなく「今やるべきこと」で促す。
+     管理者が「返金あり」を選んだイベントだけを対象にする
+     （リリースイベント等、返金のない形式では出さない。2026-12-25補足） */
+  state.events.forEach(e=>{
+    if(!isHostCancelled(e)||e.refundAvailable===false) return;
+    if(!["参加予定","参加済"].includes(repStatus(e))) return;
+    const paid=(e.expenses.ticket||0)+(e.expenses.fee||0);
+    const refunded=e.expenses.refund||0;
+    if(!(paid>refunded)) return;
+    items.push({priority:1,urgent:true,summary:"中止になったイベントの返金を記録してください",html:`<div class="card tap todo urgent" role="button" tabindex="0" onclick="openRefundPrompt(${e.id},'refund')">
+      <div class="row"><span style="font-size:22px">🚫</span>
+        <div class="grow"><div class="bold">中止になったイベントの返金を記録してください</div>
+        <div class="muted">${esc(eventDisplayTitle(e))}（チケット代 ${yen(paid-refunded)}）</div></div>
+        <span class="pill red">中止</span></div></div>`});
+  });
   state.events.forEach(e=>{
     if(isCancelledEvent(e)) return;
     const holders=allPhases(e).length?visiblePhases(e).visible:[null];
@@ -7745,12 +7813,15 @@ function ticketTypeField(e,phase,disabled){
      項目自体を表示しない（警告文も出さない） */
   if(!hasTicketKind(e,streaming)) return "";
   const amt=ticketAmountOf(e,holder);
+  /* 手数料未確定のときは内訳を括弧に入れず、説明を独立した文にする（括弧の入れ子を避ける） */
+  const bd=amt.feeUndecided?"":"（"+ticketFeeBreakdownText(amt)+"）";
+  const un=amt.feeUndecided?"手数料が未確定のため、本体価格のみで計算しています。":"";
   const moneyNote=!amt.type ? kind+"チケット種別を選ぶと、枚数と合わせてチケット代が集計されます。"
     : ["参加予定","参加済"].includes(status)
-      ? "チケット代 "+yen(amt.total)+"（"+ticketFeeBreakdownText(amt)+"）が支出内訳・集計に反映されています。"
+      ? "チケット代 "+yen(amt.total)+bd+"が支出内訳・集計に反映されています。"+un
       : ["入金待ち","抽選申込中"].includes(status)
-        ? "チケット代 "+yen(amt.total)+"（"+ticketFeeBreakdownText(amt)+"）は予定支出として扱われます（参加予定になると支出に反映されます）。"
-          : "チケット代は "+yen(amt.total)+"（"+ticketFeeBreakdownText(amt)+"）です。参加予定・参加済になると支出内訳・集計に反映されます。";
+        ? "チケット代 "+yen(amt.total)+bd+"は予定支出です。"+un
+          : "チケット代は "+yen(amt.total)+bd+"です。参加予定・参加済になると支出内訳・集計に反映されます。"+un;
   const feePrompt=amt.feeUndecided && ["入金待ち","参加予定","参加済"].includes(status)
     ? `<div class="warn-note">⚠️ 手数料未確定（本体価格のみで集計中）</div>` : "";
   const onType=phase ? `changePhaseTicketType(${e.id},${phase.id},this.value)`
@@ -8073,6 +8144,29 @@ function isParticipationDirty(){
   const e=state.events.find(x=>x.id===state.participationDraft.eventId);
   return !!e && participationSlice(e)!==state.participationDraft.snapshot;
 }
+/* 支出登録は一時保存しない（2026-12-25決定）。入力途中で画面を離れる
+   ときは破棄確認を出す。マスタ申請・物販・リリース一括は従来どおり
+   自動保存する */
+function isExpenseDraftDirty(){
+  if(current!=="expense"&&current!=="goodsRegister") return false;
+  const snap=inputDraftSnapshot("expense");
+  if(!snap) return false;
+  if(state.autoDraftBaseline.expense===undefined){
+    state.autoDraftBaseline.expense=snap.compare;
+    return false;
+  }
+  return snap.compare!==state.autoDraftBaseline.expense;
+}
+function discardExpenseInput(){
+  state.checkoutCart=null;
+  state.cdExpenseDraft=null;
+  state.otherExpenseDraft=null;
+  state.refundExpenseDraft=null;
+  state.goodsDraft={}; state.goodsUnitPrices={};
+  state.goodsBagGroupId=null; state.goodsBagQty="";
+  clearAutoDraft("expense");
+  resetAutoDraftSession("expense");
+}
 function isLeaveGuarded(){
   if(state.suppressLeaveGuardOnce) return false;
   return isParticipationDirty()
@@ -8080,6 +8174,7 @@ function isLeaveGuarded(){
     || (current==="priceUpdateEdit" && isPriceUpdateDraftDirty())
     || isPurchaseDraftDirty()
     || isSimpleEditDirty()
+    || isExpenseDraftDirty()
     || isGuardedInputDirty();
 }
 /* 下書き中は集計へ反映しない（登録ボタンで確定したときに反映する） */
@@ -8188,7 +8283,7 @@ function viewLeaveConfirmModal(){
       ${current==="purchaseDetail"&&isPurchaseDraftDirty()
         ? `<p class="small">未保存の変更があります。移動すると破棄されます。</p>
       <p class="small muted">変更を残したい場合は「留まる」を選んで、保存ボタンを押してください。</p>`
-        : current==="priceUpdateEdit"||isGuardedInputDirty()||isSimpleEditDirty()
+        : current==="priceUpdateEdit"||isGuardedInputDirty()||isSimpleEditDirty()||isExpenseDraftDirty()
         ? `<p class="small">未保存の変更があります。移動すると破棄されます。</p>
       <p class="small muted">入力を残したい場合は「留まる」を選んで、保存・登録ボタンを押してください。</p>`
         : `<p class="small">未登録の変更があります。移動すると破棄されます。</p>
@@ -8211,6 +8306,7 @@ function confirmLeave(){
   state.participationCardDirty=false;
   if(current==="priceUpdateEdit"){ state.priceUpdateDraft=null; state.priceUpdateDirectKey=null; } /* 入力だけ破棄し、商品の選択は保持する */
   if(current==="purchaseDetail") state.purchaseDraft=null; /* 未保存の購入編集を破棄する */
+  if(isExpenseDraftDirty()) discardExpenseInput(); /* 支出登録の入力・カートを破棄する（一時保存しない） */
   if(current==="applicationDetail"&&state.applicationEditing){
     state.applicationEditing=false; state.applyDraft=null; state.applyErrors=[];
   }
@@ -8226,6 +8322,8 @@ function confirmLeave(){
   /* 「記録」経由の遷移が未登録変更の確認で止まっていた場合は、
      戻り先のリセット指定を引き継いでから遷移する */
   if(target.navResetReturn) navResetReturn=target.navResetReturn;
+  /* 「記録」から別区分への切替が確認で止まっていた場合は、破棄後にその区分を開く */
+  if(target.recordCategory){ chooseRecordCategory(target.recordCategory); return true; }
   go(target.screen,target.keepApplyMode);
   return true;
 }
@@ -8239,12 +8337,19 @@ function closeStreamingAdditions(eventId){
   render();
 }
 
+/* 部があるイベントの参加タブでは、全体の参加ステータスは出さない
+   （部ごとのステータスだけにする。2026-12-24決定）。
+   チケット種別・枚数は部に持たないため、その欄だけ全体側に残す
+   （チケット種別が無いイベントでは自動で何も表示されない） */
+function ticketOnlyBlock(e){
+  return ticketTypeField(e,null,false);
+}
 function statusBlock(e,phase){
   const status=phase ? (phase.status||null) : (e.status||null);
   if(!status){
     /* 未登録の申込／イベント：ステータスはなく、参加登録ボタンだけ出す */
     const disabled0=phase ? isPhaseDisabled(e,phase) : false;
-    return `<div class="status-field-head" style="margin:10px 0 8px"><span class="muted small grow">${phase?"「"+esc(phase.name)+"」":"このイベント"}には未登録です。</span>${definitionHelpBtn("participationStatus","参加ステータスの説明")}</div>
+    return `<div class="status-field-head" style="margin:10px 0 8px"><span class="muted small grow">${phase?"「"+esc(phase.name)+"」":"このイベント"}には未登録です。</span></div>
     ${ticketTypeField(e,phase,disabled0)}
     <div style="height:10px"></div>
     <button class="btn sub small-btn" ${disabled0?"disabled":""}
@@ -8434,14 +8539,27 @@ function validateBonusItems(items,label,errors){
     seen.add(key);
   });
 }
-function ticketBonusHtml(t){
+function ticketBonusPillsHtml(t){
   const goods=bonusItemNames(t);
   const perks=perkNamesOf(t);
-  if(!goods.length&&!perks.length) return "";
-  return `<div style="margin-top:4px">`
-    +goods.map(n=>`<span class="pill amber">🎁 特典グッズ：${esc(n)}</span>`).join("")
-    +perks.map(n=>`<span class="pill violet">✨ 特典：${esc(n)}</span>`).join("")
-    +`</div>`;
+  return goods.map(n=>`<span class="pill amber">🎁 特典グッズ：${esc(n)}</span>`).join("")
+    +perks.map(n=>`<span class="pill violet">✨ 特典：${esc(n)}</span>`).join("");
+}
+function ticketBonusHtml(t){
+  const pills=ticketBonusPillsHtml(t);
+  if(!pills) return "";
+  return `<div style="margin-top:4px">`+pills+`</div>`;
+}
+/* チケット種別の1行表示。特典がある場合は種別ピルと特典ピルを
+   横幅いっぱいの折り返し行に並べ、価格は途中で割れないようにする
+   （長い種別名でピルが縦積みになる崩れの対策。2026-12-25実機指摘） */
+function ticketTypeRowHtml(t){
+  const kindPill=`<span class="pill ${isStreamingTicket(t)?"violet":"sky"}">${isStreamingTicket(t)?"📺 配信チケット":"🎫 現地チケット"}</span>`;
+  const price=`本体 <span class="money">${yen(t.price)}</span> ＋ ${ticketFeeIsUndecided(t)?ticketFeeBadgeHtml(t):'手数料 <span class="money">'+yen(t.fee)+"</span>"}`;
+  const bonus=ticketBonusPillsHtml(t);
+  if(!bonus) return `<div class="kv"><span>${esc(t.name)} ${kindPill}</span><span style="white-space:nowrap">${price}</span></div>`;
+  return `<div class="kv"><span>${esc(t.name)}</span><span style="white-space:nowrap">${price}</span>`
+    +`<span style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px">${kindPill}${bonus}</span></div>`;
 }
 function storeBonusGoodsHtml(b){
   const goods=bonusItemNames(b);
@@ -9506,12 +9624,13 @@ function targetProductSelectHtml(ids,context){
   const names=targetProductIdsOf({releaseInfo:{targetProductIds:ids||[]}})
     .map(id=>targetProductLabel(state.cds.find(c=>c.id===id)));
   return `<label class="field">参加券対象商品</label>
-  <button type="button" id="${context==="bulk"?"bulk-release-target-products":"ap-release-target-products"}" class="goods-group-select-btn" onclick="openTargetProductPicker('${context||""}')">
-    <span style="font-size:20px">💿</span>
-    <span class="grow"><span class="bold">${names.length?esc(names.join("／")):"参加券対象商品を選択してください（任意）"}</span>
-    <span class="muted small" style="display:block">CD以外も選べます。</span></span>
-    <span style="color:var(--muted)">›</span>
-  </button>`;
+  <div id="${context==="bulk"?"bulk-release-target-products":"ap-release-target-products"}">
+    ${names.length
+      ? `<div class="small" style="line-height:1.8">${names.map(n=>esc(n)).join("<br>")}</div>`
+      : `<div class="muted small">未選択（任意）</div>`}
+    <button type="button" class="btn sub small-btn" style="margin-top:6px"
+      onclick="openTargetProductPicker('${context||""}')">${names.length?"参加券対象商品を変更する":"参加券対象商品を選択する"}</button>
+  </div>`;
 }
 function openTargetProductPicker(context){
   if(context==="bulk"){
@@ -12909,10 +13028,12 @@ function viewEventDetail(){
     <div class="row">
       <div class="thumb" style="background:${e.color};width:64px;height:64px;font-size:32px">${e.emoji}</div>
       <div class="grow"><div class="bold" style="font-size:17px">${esc(eventDisplayTitle(e))}</div>
-      <div style="margin-top:5px"><span class="pill sky">${esc(e.format)}</span>${e.eventType?`<span class="pill mint">${esc(e.eventType)}</span>`:""}${realDataPills(e)}${hasStreaming(e)?'<span class="pill violet">📺 配信あり</span>':""}<span class="pill ${statusPill(repStatus(e))}">${statusLabel(repStatus(e))}</span></div></div>
+      <div style="margin-top:5px"><span class="pill sky">${esc(e.format)}</span>${e.eventType?`<span class="pill mint">${esc(e.eventType)}</span>`:""}${realDataPills(e)}${hasStreaming(e)?'<span class="pill violet">📺 配信あり</span>':""}${hostStatusPillHtml(e)}<span class="pill ${statusPill(repStatus(e))}">${statusLabel(repStatus(e))}</span></div></div>
     </div>
     <div style="margin-top:10px">
       <div class="kv"><span class="muted">${hasMultipleParts(e)?"開催日":"開催日時"}</span><span class="bold">${esc(eventDateLabel(e))}</span></div>
+      ${isHostPostponed(e)&&e.originalDate?`<div class="kv"><span class="muted">当初の開催日時</span><span>${esc(fmtFull(e.originalDate))} ${esc(e.originalTime||"")}</span></div>`:""}
+      ${isHostCancelled(e)?`<div class="kv"><span class="muted">開催状態</span><span class="bold" style="color:#b3261e">中止</span></div>`:""}
       <div class="kv"><span class="muted">会場</span><span class="bold">${esc(e.venue)}</span></div>
       ${releaseWorksOf(e).length?`<div class="kv"><span class="muted">対象商品</span><span style="text-align:right">${releaseWorksOf(e).map(w=>`<button type="button" class="link" style="display:block;width:100%;background:none;border:none;padding:0;font:inherit;color:var(--pink-dark);text-align:right;overflow-wrap:break-word" onclick="openCdWork(${w.id})">💿 ${esc(w.title)}（${esc(w.type)}）›</button>`).join("")}</span></div>`:""}
     </div>
@@ -12923,6 +13044,7 @@ function viewEventDetail(){
   ${panel("join",`  <h3 class="sec">🙋 参加登録</h3>
   <div class="card">
     ${hasPhases ? applicationsBlock(e)
+                : eventParts(e).length ? ticketOnlyBlock(e)
                 : statusBlock(e,null)}
     ${streamingAdditionsHtml(e)}
     ${eventPartsHtml(e)}
@@ -12939,6 +13061,8 @@ function viewEventDetail(){
   ${onsiteCostsHtml(e)}
   ${lotteryResultsHtml(e)}
   <button class="btn" onclick="openExpenseCategoryPicker(${e.id})">＋ 支出を登録する</button>
+  <div style="height:8px"></div>
+  <button class="btn sub" onclick="openExpenseFromEvent(${e.id},'refund')">↩️ 返金を記録する</button>
   <div style="height:10px"></div>
   ${expenseHistoryHtml(e.id)}
   `)}
@@ -12962,8 +13086,7 @@ function viewEventDetail(){
   ${tripSuggestionHtml(e)}
   <h3 class="sec">🎫 チケット種別（イベント共通）</h3>
   <div class="card">
-    ${e.tickets.length ? e.tickets.map(t=>`<div class="kv"><span>${esc(t.name)} <span class="pill ${isStreamingTicket(t)?"violet":"sky"}">${isStreamingTicket(t)?"📺 配信チケット":"🎫 現地チケット"}</span>${ticketBonusHtml(t)}</span>
-      <span>本体 <span class="money">${yen(t.price)}</span> ＋ ${ticketFeeIsUndecided(t)?ticketFeeBadgeHtml(t):'手数料 <span class="money">'+yen(t.fee)+"</span>"}</span></div>`).join("")
+    ${e.tickets.length ? e.tickets.map(t=>ticketTypeRowHtml(t)).join("")
       : `<div class="muted">チケット種別の登録はありません</div>`}
   </div>
   ${bonusPendingEventHtml(e)}
@@ -13854,6 +13977,7 @@ function viewPriorityModal(){
     : state.eventExportOpen ? viewEventExportModal()
     : state.eventEntryOpen ? viewEventEntryModal()
     : state.cdReleaseEntryWorkId ? viewCdReleaseEntryModal()
+    : state.bulkPartEdit ? viewBulkPartEditModal()
     : state.reminderTarget ? viewReminderModal() : null;
 }
 function renderModal(){
@@ -14282,7 +14406,7 @@ function calendarMarks(){
       .filter(part=>part.status!=="キャンセル"&&part.status!=="落選")
       .map(part=>partLabel(part)+(part.status?"［"+part.status+"］":""))
       .join("／");
-    add(e.date,"event",`🎤 ${eventDisplayTitle(e)}`,{
+    add(e.date,"event",`🎤 ${eventDisplayTitle(e)}${isHostCancelled(e)?"（中止）":isHostPostponed(e)?"（延期）":""}`,{
       eventId:e.id,
       badge:e.eventType==="リリースイベント"?"リリースイベント":"イベント",
       status:rep||"未登録",
@@ -15760,6 +15884,12 @@ function clearListFilters(key){
   refreshListFilterUi(key);
   return true;
 }
+/* ピッカー（選択モーダル）は開くたびに検索・絞り込み・ページを初期状態に戻す。
+   選択中のもの自体は呼び出し側の下書きで保持する（一覧画面の状態復元とは扱いが違う） */
+function resetPickerList(key){
+  setListApplied(key,listFilterDefaults(key));
+  listUi(key).page=1;
+}
 function setListFilter(key,value,field){
   const flat=listApplied(key); flat[field||"filter"]=value;
   setListApplied(key,flat);
@@ -17070,7 +17200,6 @@ function viewCdDetail(){
     </div>
     ${checkItemsHtml(w,null)}
   </div>
-  ${cdDetailActionsHtml(w,c)}
   <h3 class="sec">💿 形態（${eds.length}形態）</h3>
   ${eds.map(x=>`<div class="card tap" role="button" tabindex="0" onclick="selectCdEdition(${x.id})" style="${x.id===c.id?"border:2px solid var(--pink)":""}">
     <div class="row"><div class="grow">
@@ -17085,6 +17214,7 @@ function viewCdDetail(){
   </div>`).join("")}
   <button class="btn sub" onclick="openCdEditionApply(${w.id})">＋ この作品に形態追加を${masterEntryVerb()}する</button>
   <p class="muted small">${canAdminFeature("masterCreate")?"登録すると公開されます。":"管理者が承認すると公開されます。"}</p>
+  ${cdDetailActionsHtml(w,c)}
   ${releaseEventsForWorkHtml(w)}
   <h3 class="sec">🎁 選択中の形態の特典内容（${esc(c.edition)}）</h3>
   <div class="card">
@@ -17173,7 +17303,7 @@ function correctionFieldMap(d){
     draftAllowedStatuses(d).join(","),draftAllowedStatuses(d).join("／"));
   bool("ap-is-free","無料イベント",d.isFree);
   bool("ap-has-merch","物販あり",d.hasMerch);
-  bool("ap-streaming-watch","「配信で見る」を表示",streamingWatchChecked(d));
+  if(d.format==="現地+配信") bool("ap-streaming-watch","「配信で見る」を表示",streamingWatchChecked(d));
   add("ap-starts-at","開催日時（開始）",d.startsAt,d.startsAt?fmtDateTime(d.startsAt):"");
   add("ap-ends-at","終了日時",d.endsAt,d.endsAt?fmtDateTime(d.endsAt):"");
   add("ap-venue","会場",d.venue);
@@ -17225,7 +17355,7 @@ function correctionFieldMap(d){
   (d.tickets||[]).forEach((t,i)=>{
     const lb="チケット種別"+(i+1);
     add("ap-ticket-name-"+i,lb+" 種別名",t.name);
-    bool("ap-ticket-streaming-"+i,lb+" 配信チケット",isStreamingTicket(t));
+    if(d.format==="現地+配信") bool("ap-ticket-streaming-"+i,lb+" 配信チケット",isStreamingTicket(t));
     add("ap-ticket-price-"+i,lb+" 本体価格",t.price,
       String(t.price==null?"":t.price)===""?"":yen(Number(t.price)));
     add("ap-ticket-fee-"+i,lb+" 手数料",t.fee,
@@ -17984,6 +18114,8 @@ function registeredEventsAdminHtml(){
 function eventToApplyDraft(e){
   const d=Object.assign(blankApplication("イベント"),{
     title:subtitleOf(e), parentId:e.eventType==="リリースイベント"?"":(e.parentId||""), eventType:e.eventType||"ライブ",
+    hostStatus:["開催予定","延期","中止"].includes(e.hostStatus)?e.hostStatus:"開催予定",
+    refundAvailable:e.refundAvailable!==false,
     format:EVENT_FORMATS.includes(e.format)?e.format:"現地",
     isFree:!!e.isFree, hasMerch:eventHasMerch(e),
     startsAt:e.date+"T"+((String(e.time).match(/(\d{1,2}):(\d{2})/)||[])[0]
@@ -18083,6 +18215,15 @@ function validateEventEditData(e,d,p){
 function applyNormalizedEventEdit(e,p){
   const startsAt=p.startsAt||(e.date+"T12:00");
   const timePart=startsAt.slice(11,16);
+  /* 開催状態：延期に変えたら、変更前の日時を当初の開催日時として保持する。
+     開催予定に戻したら当初の日時は消す。返金の有無は管理者の選択どおり */
+  const nextHost=["開催予定","延期","中止"].includes(p.hostStatus)?p.hostStatus:"開催予定";
+  if(nextHost==="延期"&&(e.hostStatus||"開催予定")!=="延期"&&!e.originalDate){
+    e.originalDate=e.date; e.originalTime=e.time; e.originalDoorsTime=e.doorsTime||"";
+  }
+  if(nextHost==="開催予定"){ e.originalDate=""; e.originalTime=""; e.originalDoorsTime=""; }
+  e.hostStatus=nextHost;
+  e.refundAvailable=p.refundAvailable!==false;
   e.title=p.title; e.parentId=p.parentId||null; e.subtitle=p.parentId?p.title:"";
   e.eventType=p.eventType; e.format=p.format;
   e.isFree=!!p.isFree;
@@ -18610,10 +18751,11 @@ function adminBadgeHtml(){
   return total?`<span class="badge">${total}</span>`:"";
 }
 function adminMenuItem(icon,title,desc,onclick,badge){
+  /* 説明文（desc）はタイトルの言い換えになるため表示しない（2026-12-25決定）。
+     引数は呼び出し側の互換のため残す */
   return `<button class="menu-item" onclick="${onclick}">
     <span style="font-size:22px">${icon}</span>
-    <span class="grow"><span class="bold">${title}</span>
-      <span class="muted small" style="display:block;font-weight:400;margin-top:2px">${desc}</span></span>
+    <span class="grow"><span class="bold">${title}</span></span>
     ${badge||""}<span class="arr">›</span></button>`;
 }
 function viewAdmin(){
@@ -19014,7 +19156,7 @@ function viewSettings(){
   </div>
   <h3 class="sec">⏰ リマインドの初期値（全体設定）</h3>
   <div class="card">
-    <p class="muted small" style="margin:0 0 10px">新しいイベント・申込のリマインドの初期値です。イベントごとに変更できます（イベント前日リマインドは開催日の7日前〜前日の範囲で変更できます）。</p>
+    <p class="muted small" style="margin:0 0 10px">初期値です。イベントごとに変更できます（前日リマインドは開催日の7日前〜前日）。</p>
     <div class="reminder-inputs">
       <div>
         <label class="field">何日前に通知するか</label>
@@ -19509,8 +19651,11 @@ function openExpense(eventId,tab,cdId){
   state.expenseFixedEventId=null; state.expenseFixedTab=null;
   state.expenseCategoryPickerEventId=null;
   state.expenseEventId=eventId||state.currentEventId||state.events[0].id;
-  /* チケットは支出登録では扱わない（イベント参加登録側で管理） */
-  state.expenseTab=(tab && tab!=="ticket") ? tab : "goods";
+  /* チケットは支出登録では扱わない（イベント参加登録側で管理）。
+     返金も一般の支出登録では扱わない（イベント詳細の専用ボタンから） */
+  /* 「今やるべきこと」の返金促しから開いた場合だけ種別を払い戻しに固定する */
+  state.refundKindLocked=!!state.refundKindLockPending; state.refundKindLockPending=false;
+  state.expenseTab=(tab && tab!=="ticket" && tab!=="refund") ? tab : "goods";
   state.expenseCdId=cdId||null;
   /* その他支出の紐付けは初期選択しない（共通支出など明示指定時だけ入れる） */
   state.otherExpenseDraft=defaultOtherExpenseDraft(eventId||null);
@@ -19561,18 +19706,19 @@ function openExpenseForTrip(tripId){
 }
 function setExpenseTab(t){
   if(state.expenseFixedTab) return false; /* イベント詳細から開いた場合は区分固定 */
-  state.expenseTab=(t==="ticket"?"goods":t); render();
+  state.expenseTab=(t==="ticket"||t==="refund"?"goods":t); render();
 }
 /* ===== イベント詳細からの支出登録：区分選択モーダル→区分・イベント固定画面 =====
-   イベントページで「支出登録画面を開く」を押すとグッズ／CD／その他／返金を
+   イベントページで「支出登録画面を開く」を押すとグッズ／CD／その他を
    選ぶモーダルを表示し、遷移先では選択した区分だけを操作できる。
-   イベントは分かり切っているため、購入区分・イベント選択等の項目は出さない。 */
+   イベントは分かり切っているため、購入区分・イベント選択等の項目は出さない。
+   返金は区分モーダルには入れず、イベント詳細の専用ボタンからのみ登録する
+   （返金は必ず特定のイベントに紐づく記録のため。2026-12-25決定）。 */
 const EXPENSE_CATEGORIES=[["goods","🧸","グッズ","このイベントに紐付いたグッズのみ表示"],
   ["cd","💿","CD","イベント内購入として登録"],
-  ["other","🚄","その他","交通費・宿泊費などをこのイベントに紐付け"],
-  ["refund","↩️","返金","このイベントの返金を登録"]];
+  ["other","🚄","その他","交通費・宿泊費などをこのイベントに紐付け"]];
 /* ===== 下部ナビ「記録」：日常の記録への最短導線 =====
-   イベント参加登録と、支出登録の区分（グッズ／CD／その他／返金）を
+   イベント参加登録と、支出登録の区分（グッズ／CD／その他）を
    1つのモーダルから直接選べる。「記録」もタブ切替の一種として扱い、
    登録画面からはモーダルを開いたタブのルート画面へ戻る
    （それまでの履歴は引き継がない）。未登録変更の警告はそのまま効く。 */
@@ -19582,8 +19728,7 @@ function recordReturnEntry(){
 }
 const RECORD_EXPENSE_CATEGORIES=[["goods","🧸","グッズ","イベント／グッズグループを選んでまとめて登録"],
   ["cd","💿","CD","複数種類をまとめて登録"],
-  ["other","🚄","その他","交通費・宿泊費などを登録"],
-  ["refund","↩️","返金","払い戻し・リセール・譲渡を登録"]];
+  ["other","🚄","その他","交通費・宿泊費などを登録"]];
 const RECORD_CATEGORIES=[["participation","🙋","イベント参加登録","参加ステータス・チケット種別・枚数を登録"]]
   .concat(RECORD_EXPENSE_CATEGORIES);
 function recordCategoryMeta(key){
@@ -19625,6 +19770,16 @@ function closeRecordPicker(){
 function chooseRecordCategory(key){
   const meta=recordCategoryMeta(key);
   if(!meta) return false;
+  /* 編集中に「記録」から別区分へ移る場合も、離脱確認を先に出す。
+     openExpense／openParticipation は下書きを初期化してから遷移するため、
+     ここで事前に判定しないと警告なしに入力が消えてしまう。支出登録の
+     区分切替（expense→expense）は go() のガード対象外でもある（2026-12-25修正） */
+  if(isLeaveGuarded() && !state.leaveConfirm){
+    state.recordPickerOpen=false;
+    state.leaveConfirm={recordCategory:key, navResetReturn:recordReturnEntry()};
+    renderModal();
+    return false;
+  }
   /* 選んだ区分を記憶し、次回モーダル最上部の「前回」と
      「記録」ボタンの長押しから1タップ／長押しで開けるようにする */
   state.lastRecordCategory=key;
@@ -19729,12 +19884,16 @@ function viewExpenseCategoryPickerModal(){
 }
 function openExpenseFromEvent(eventId,tab){
   const e=evById(eventId);
-  if(!e||!EXPENSE_CATEGORIES.some(c=>c[0]===tab)) return false;
+  /* 返金は区分モーダルには無いが、イベント詳細の専用ボタンと
+     「今やるべきこと」の促しからは開ける */
+  if(!e||!(tab==="refund"||EXPENSE_CATEGORIES.some(c=>c[0]===tab))) return false;
   state.expenseCategoryPickerEventId=null;
   state.expenseFixedEventId=e.id;
   state.expenseFixedTab=tab;
   state.expenseEventId=e.id;
   state.currentEventId=e.id;
+  /* 返金種別の固定は「今やるべきこと」の促し経由のときだけ（openRefundPromptが保留する） */
+  state.refundKindLocked=!!state.refundKindLockPending; state.refundKindLockPending=false;
   state.expenseTab=tab;
   state.expenseCdId=null;
   state.expenseEventPickerOpen=false;
@@ -19788,6 +19947,12 @@ function openExpenseFromEvent(eventId,tab){
     render();
   }
   return true;
+}
+/* 「今やるべきこと」の中止返金の促しから開く入口。種別は払い戻し確定のため、
+   フォームでは種別を表示せずリセール・譲渡は選べない（2026-12-25決定） */
+function openRefundPrompt(eventId){
+  state.refundKindLockPending=true;
+  return openExpenseFromEvent(eventId,'refund');
 }
 function backToEventDetailFromExpense(){
   if(navHistory.length) return goBack();
@@ -20880,7 +21045,9 @@ function viewExpense(){
   if(fixedTab) state.expenseTab=fixedTab;
   const e=fixedEvent||evById(state.expenseEventId)||state.events[0];
   if(state.expenseTab==="ticket") state.expenseTab="goods";
-  const tabs=[["goods","🧸 グッズ"],["cd","💿 CD"],["other","🚄 その他"],["refund","↩️ 返金"]];
+  /* 返金フォームはイベント固定表示のときだけ（一般の支出登録には出さない） */
+  if(state.expenseTab==="refund"&&fixedTab!=="refund") state.expenseTab="goods";
+  const tabs=[["goods","🧸 グッズ"],["cd","💿 CD"],["other","🚄 その他"]];
   let body="";
   if(state.expenseTab==="goods"){
     body=`${checkoutCartHtml()}<div class="card"><div class="bold">グッズ獲得登録</div>
@@ -20893,12 +21060,19 @@ function viewExpense(){
     const cdOptions=merchCds.length
       ? merchCds.map(x=>cdEditionById(x.cdId)).filter(Boolean)
       : state.cds;
-    let selCd=cdOptions.find(c=>c.id===d.cdId)||cdOptions[0]||state.cds[0];
-    if(selCd&&d.cdId!==selCd.id){
-      d.cdId=selCd.id;
-      d.price=String(priceAtDate(selCd,d.date));
-      d.bundle=false;
-    }
+    let selCd=cdOptions.find(c=>c.id===d.cdId)||null;
+    if(!selCd){
+      /* CD未選択の初期表示：選択ボタンだけを出し、下の入力欄は出さない（2026-12-25決定） */
+      body=`<div class="card"><div class="bold">CD購入・予約登録</div>
+    <p class="muted small">複数種類は「今回の購入」に追加して、まとめて登録できます。予約もその場で支払うため、購入日（支払日）で集計します。</p>
+    <label class="field">${merchCds.length?"物販CD・形態":"CD・形態"}</label>
+    <button type="button" class="goods-group-select-btn" onclick="openExpenseCdPicker([${cdOptions.map(c=>c.id).join(",")}])">
+      <span style="font-size:20px">💿</span>
+      <span class="grow"><span class="bold">CDを選択してください</span>
+      <span class="muted small" style="display:block">タップして検索・絞り込みで選べます。</span></span>
+      <span style="color:var(--muted)">›</span>
+    </button></div>${checkoutCartHtml()}`;
+    } else {
     const merchEntry=selEvent&&merchCds.length?merchCdEntry(selEvent,selCd.id):null;
     const autoStatus=d.date?cdStatusForDate(selCd,d.date):"予約中"; /* 購入日をクリアした場合は欄を残してエラーにする */
     if(d.status!=="キャンセル") d.status=autoStatus;
@@ -20915,12 +21089,15 @@ function viewExpense(){
     ${merchEntry?`<p class="small"><span class="pill mint">🛍️ 物販CD</span>${(merchEntry.bonusGoodsIds||[]).map(id=>`<span class="pill amber">🎁 限定特典：${esc((bonusGoodsById(id)||{}).name||"")}</span>`).join("")}</p>`:""}
     ${furage?`<p class="muted small">発売日 ${fmtFull(selCd.release)}／フラゲ日 ${fmtFull(furage)}／状態：${autoStatus}</p>`:""}
     <label class="field">${merchCds.length?"物販CD・形態":"CD・形態"}</label>
-    <button type="button" class="goods-group-select-btn" onclick="openExpenseCdPicker([${cdOptions.map(c=>c.id).join(",")}])">
+    <div style="display:flex;gap:8px;align-items:center">
+    <button type="button" class="goods-group-select-btn" style="flex:1;min-width:0" onclick="openExpenseCdPicker([${cdOptions.map(c=>c.id).join(",")}])">
       <span style="font-size:20px">💿</span>
       <span class="grow"><span class="bold">${esc(selCd.title)} ${esc(selCd.edition)}（${yen(priceAtDate(selCd,d.date))}）</span>
       <span class="muted small" style="display:block">タップして検索・絞り込みで選べます。</span></span>
       <span style="color:var(--muted)">›</span>
     </button>
+    <button type="button" class="btn sub small-btn" style="flex:none" aria-label="CDの選択を解除" onclick="clearCdExpenseSelection()">×</button>
+    </div>
     <div class="grid2"><div><label class="field">枚数</label><input type="number" id="ex-cd-qty" value="${esc(d.qty)}" min="1" step="1" oninput="updateCdExpenseDraft('qty',this.value)"></div>
     <div><label class="field">CD単価（円）</label><input type="number" id="ex-cd-price" value="${esc(d.price)}" min="0" oninput="updateCdExpenseDraft('price',this.value)"></div></div>
     <p class="muted small def-label" id="ex-cd-price-note" style="display:flex;margin:6px 0 0"><span>マスタ価格は${yen(priceAtDate(selCd,d.date))}です。${isManualUnitPrice(selCd,Number(d.price),d.date)?'<span class="pill amber">手入力</span> 実支払額で固定です。':"期間価格で集計します。"}</span>${definitionHelpBtn("manualPrice","手入力価格の説明")}</p>
@@ -20949,6 +21126,7 @@ function viewExpense(){
     <div><label class="field">特典名（任意）</label><input type="text" id="ex-cd-bonus" value="${esc(d.bonus)}" oninput="updateCdExpenseDraft('bonus',this.value)" placeholder="例：クリアファイル"></div></div>
     <label class="field">購入日（支払日）</label><input type="date" id="ex-cd-date" value="${esc(d.date)}" onchange="updateCdExpenseDraft('date',this.value)">${d.date?"":'<div class="warn-note">⚠️ 購入日（支払日）を入力してください。</div>'}
     <div style="height:14px"></div><button class="btn" id="ex-cd-submit-btn" ${cdExpenseDraftValid(d)?"":"disabled"} onclick="submitCdPurchase()">＋ 今回の購入に追加</button></div>${checkoutCartHtml()}`;
+    }
   } else if(state.expenseTab==="other"){
     const d=ensureOtherExpenseDraft();
     const selectedEvents=d.eventIds.map(id=>evById(id)).filter(Boolean)
@@ -20988,16 +21166,23 @@ function viewExpense(){
         `<span class="selected-event-chip">${esc(eventDisplayTitle(ev))}（${fmtDate(ev.date)}）
           <button type="button" aria-label="${esc(eventDisplayTitle(ev))}の選択を解除" onclick="removeOtherExpenseEvent(${ev.id})">×</button></span>`).join("")}</div>
         <p class="muted small" style="margin:2px 0 0">${selectedEvents.length>1
-          ? "共通支出として1回だけ集計します。"
+          ? "共通支出として、入力した金額を合計で1回だけ集計します。"
           : "1件選択のため、このイベントの支出内訳に含めて登録します。"}</p>`
       : '<p class="muted small">紐付けるイベントを1つ以上選んでください。</p>'}`}`}
     <div style="height:14px"></div><button type="button" class="btn" id="ex-other-submit" ${otherExpenseSubmitReady(d)?"":"disabled"} onclick="submitOtherExpense()">その他支出を登録する</button></div>`;
   } else {
     const d=ensureRefundExpenseDraft();
     const selEvent=evById(d.eventId);
+    if(state.refundKindLocked) d.kind="払い戻し"; /* 促し経由は種別固定 */
     body=`<div class="card"><div class="bold">返金登録（マイナス支出）</div>
     <p class="muted small">集計から差し引かれます。</p>
-    ${fixedTab==="refund"?"":`<label class="field">イベント（必須）</label>
+    ${fixedTab==="refund"?(selEvent?`<label class="field">イベント</label>
+    <button type="button" class="goods-group-select-btn" onclick="openEvent(${selEvent.id})">
+      <span style="font-size:20px">🎤</span>
+      <span class="grow"><span class="bold">${esc(selEvent.title)}</span>
+      <span class="muted small" style="display:block">開催 ${fmtFull(selEvent.date)} ${esc(selEvent.time||"")}／📍 ${esc(selEvent.venue)}（タップで詳細へ）</span></span>
+      <span style="color:var(--muted)">›</span>
+    </button>`:""):`<label class="field">イベント（必須）</label>
     <button type="button" class="goods-group-select-btn" onclick="openExpenseEventPicker('refund')">
       <span style="font-size:20px">🎤</span>
       <span class="grow"><span class="bold">${selEvent?esc(selEvent.title):"イベントを選択してください"}</span>
@@ -21007,8 +21192,8 @@ function viewExpense(){
     ${selEvent?`<div class="selected-event-chips"><span class="selected-event-chip">${esc(selEvent.title)}（${fmtDate(selEvent.date)}）
       <button type="button" aria-label="${esc(selEvent.title)}の選択を解除" onclick="clearExpenseEventSelection('refund')">×</button></span></div>`
       :'<p class="muted small">返金の対象イベントを1つ選んでください。</p>'}`}
-    <label class="field">種別</label><select id="ex-refund-kind" onchange="updateRefundExpenseDraft('kind',this.value)">
-      ${["払い戻し","リセール","譲渡"].map(x=>`<option ${d.kind===x?"selected":""}>${x}</option>`).join("")}</select>
+    ${state.refundKindLocked?"":`<label class="field">種別</label><select id="ex-refund-kind" onchange="updateRefundExpenseDraft('kind',this.value)">
+      ${["払い戻し","リセール","譲渡"].map(x=>`<option ${d.kind===x?"selected":""}>${x}</option>`).join("")}</select>`}
     <div class="grid2"><div><label class="field">返金額（円）</label><input type="number" id="ex-refund-amount" placeholder="例：8000" value="${esc(d.amount)}" min="1" oninput="updateRefundExpenseDraft('amount',this.value)"></div>
     <div><label class="field">返金日</label><input type="date" id="ex-refund-date" value="${esc(d.date)}" onchange="updateRefundExpenseDraft('date',this.value)"></div></div>
     <div style="height:14px"></div><button type="button" class="btn" id="ex-refund-submit" ${refundExpenseSubmitReady(d)?"":"disabled"} onclick="submitRefund()">返金を登録する</button></div>`;
@@ -21232,10 +21417,13 @@ function registerCdPurchase(cdId,qty,price,status,scope,eventId,shop,bonus,date,
    モーダル内は他の一覧と同じく検索・絞り込み・表示件数（初期10件）・
    ページタブ・件数表示に対応し、カードをタップすると選択して閉じる。 */
 function defaultCdExpenseDraft(){
-  const cd=state.cds.find(c=>c.id===state.expenseCdId)||state.cds[0];
+  /* 初期表示はCD未選択（2026-12-25決定）。対象が決まっている入口
+     （CD詳細の購入ボタン等で expenseCdId が指定された場合）だけ事前選択する。
+     未選択の間は単価・状態を持たない */
+  const cd=state.cds.find(c=>c.id===state.expenseCdId)||null;
   const today=sampleToday();
-  return {cdId:cd?cd.id:null,qty:"1",price:cd?String(priceAtDate(cd,today)):"0",
-    status:cdStatusForDate(cd,today),scope:"out",eventId:null,partId:null,shop:"",bonus:"",
+  return {cdId:cd?cd.id:null,qty:"1",price:cd?String(priceAtDate(cd,today)):"",
+    status:cd?cdStatusForDate(cd,today):null,scope:"out",eventId:null,partId:null,shop:"",bonus:"",
     date:today,dateAuto:true,bundle:false};
 }
 /* CD購入日の基準日：イベント内ならイベント開催日、イベント外なら登録日。
@@ -21275,9 +21463,9 @@ function syncCdExpenseDate(d,force){
 function ensureCdExpenseDraft(){
   if(!state.cdExpenseDraft) state.cdExpenseDraft=defaultCdExpenseDraft();
   const d=state.cdExpenseDraft;
-  if(!state.cds.some(c=>c.id===d.cdId)){
-    const cd=state.cds.find(c=>c.id===state.expenseCdId)||state.cds[0];
-    d.cdId=cd?cd.id:null; d.price=cd?String(priceAtDate(cd,d.date)):"0"; d.bundle=false;
+  if(d.cdId!=null&&!state.cds.some(c=>c.id===d.cdId)){
+    /* 選択済みCDが無くなった場合だけ未選択へ戻す（自動で別のCDを選ばない） */
+    d.cdId=null; d.price=""; d.status=null; d.bundle=false;
   }
   if(d.scope!=="in"){ d.scope="out"; d.eventId=null; }
   else if(d.eventId!=null&&!evById(d.eventId)) d.eventId=null;
@@ -21321,14 +21509,24 @@ function updateCdExpenseDraft(field,value){
 function setCdExpenseCd(cdId){
   collectCdExpenseDraft();
   const d=ensureCdExpenseDraft();
-  const cd=state.cds.find(c=>String(c.id)===String(cdId))||state.cds[0];
+  const cd=state.cds.find(c=>String(c.id)===String(cdId))||null;
   d.cdId=cd?cd.id:null;
   state.expenseCdId=d.cdId;
   d.bundle=false;
   /* 商品を変えたら購入日は基準日へ戻す（手入力した購入日は保持） */
   syncCdExpenseDate(d,true);
-  d.price=cd?String(priceAtDate(cd,d.date)):"0";
+  d.price=cd?String(priceAtDate(cd,d.date)):"";
   if(cd&&d.status!=="キャンセル") d.status=cdStatusForDate(cd,d.date);
+  render();
+  return true;
+}
+/* CDの選択を解除して未選択に戻す。CDに紐づく単価・状態だけを空にし、
+   イベント・購入日・購入先などフォーム共通の入力は保持する（2026-12-25追加） */
+function clearCdExpenseSelection(){
+  const d=state.cdExpenseDraft;
+  if(!d) return false;
+  d.cdId=null; state.expenseCdId=null;
+  d.price=""; d.status=null; d.bundle=false;
   render();
   return true;
 }
@@ -21546,7 +21744,7 @@ function openExpenseEventPicker(target){
   if(target==="refund") collectRefundExpenseDraft(); else collectCdExpenseDraft();
   state.expenseEventPickerTarget=(target==="refund"?"refund":"cd");
   state.expenseEventPickerOpen=true;
-  listUi("expenseEventSelect").page=1;
+  resetPickerList("expenseEventSelect");
   renderModal();
   return true;
 }
@@ -21671,12 +21869,6 @@ function viewExpenseEventPickerModal(){
       <p class="muted small" style="margin:6px 0 10px">${isRefund
         ? "返金の対象イベントを1つ選んでください。カードをタップすると選択して閉じます。"
         : "イベント内購入として登録するイベントを1つ選んでください。カードをタップすると選択して閉じます。"}</p>
-      <div class="search-row">
-        <input type="search" id="expense-event-search" placeholder="🔍 イベント名・会場・開催日で検索"
-          value="${esc(ui.q||"")}" oninput="onExpensePickerSearch(this.value)"
-          aria-label="イベントを検索">
-        <button type="button" class="btn sub small-btn" onclick="clearExpensePickerSearch()">クリア</button>
-      </div>
       <div id="list-filter-bar-expenseEventSelect">${listFilterBarHtml("expenseEventSelect")}</div>
       <div id="expense-picker-controls">${expensePickerControlsHtml()}</div>
       <div id="expense-picker-list">${expensePickerListHtml()}</div>
@@ -21813,7 +22005,7 @@ function openOtherExpenseEventPicker(){
   d.targetMode="events";
   state.otherExpensePickerDraft=d.eventIds.slice();
   state.otherExpensePickerOpen=true;
-  listUi("otherExpenseEventSelect").page=1;
+  resetPickerList("otherExpenseEventSelect");
   renderModal();
   return true;
 }
@@ -21960,12 +22152,6 @@ function viewOtherExpenseEventPickerModal(){
         <button type="button" class="drawer-close" onclick="closeOtherExpenseEventPicker()"
           aria-label="選択をキャンセルして閉じる">✕</button></div>
       <p class="muted small" style="margin:6px 0 10px">複数選択すると共通支出になります。</p>
-      <div class="search-row">
-        <input type="search" id="other-expense-event-search" placeholder="🔍 イベント名・会場・開催日で検索"
-          value="${esc(ui.q||"")}" oninput="onOtherExpensePickerSearch(this.value)"
-          aria-label="紐付けイベントを検索">
-        <button type="button" class="btn sub small-btn" onclick="clearOtherExpensePickerSearch()">クリア</button>
-      </div>
       <div id="list-filter-bar-otherExpenseEventSelect">${listFilterBarHtml("otherExpenseEventSelect")}</div>
       <div id="other-expense-picker-select-all">${otherExpenseSelectAllHtml()}</div>
       <div id="other-expense-picker-controls">${otherExpensePickerControlsHtml()}</div>
@@ -22982,7 +23168,7 @@ function viewTransactions(){
   const d=txDraft();
   return backBtnHtml('home','ホームへ')+`
   <div class="page-head"><h2 class="page">🔄 交換・譲渡・買取・売却</h2>${featureGuideHelpBtn("transactions")}</div>
-  <p class="muted small">完了すると所持数が増減します。複数対複数、譲渡のみ・譲受のみ、金額を入れた買取・売却も登録できます。</p>
+  <p class="muted small">完了すると所持数が増減します。</p>
   ${listSearchHtml("transactions","🔍 相手・出すもの・受け取るもので検索",
     listChipsHtml("transactions",["すべて","約束","完了","キャンセル"],"filter","状態で絞り込み"))}
   <div id="list-body-transactions">${transactionsListHtml()}</div>
@@ -23024,13 +23210,20 @@ function txItemLinesHtml(items,side){
 function transactionsListHtml(){
   const ui=listUi("transactions");
   const statuses=extraArr("transactions","statuses");
-  let items=state.transactions.filter(t=>!statuses.length||statuses.includes(t.status));
+  /* 完了した取引は初期表示では隠し、絞り込みの「状態」で「完了」を
+     選んだときだけ表示する（2026-12-25決定。イベント一覧の
+     キャンセル・落選の初期非表示と同じ考え方） */
+  const showCompleted=statuses.includes("完了");
+  let items=state.transactions.filter(t=>(showCompleted||t.status!=="完了")
+    &&(!statuses.length||statuses.includes(t.status)));
   items=filterByQuery(items,ui.q,t=>[t.partner,t.give,t.get,t.status,
     (t.giveItems||[]).map(x=>x.label).join(" "),
     (t.getItems||[]).map(x=>x.label).join(" ")].join(" "));
   const pg=pagedList("transactions",items);
   if(!pg.total) return listControlsFor("transactions",pg)+
-    listEmptyHtml("transactions","該当する取引はありません");
+    listEmptyHtml("transactions",(!showCompleted&&state.transactions.some(t=>t.status==="完了"))
+      ?"該当する取引はありません（完了した取引は絞り込みで表示できます）"
+      :"該当する取引はありません");
   return listControlsFor("transactions",pg)+pg.items.map(t=>{
     const giveItems=t.giveItems||[], getItems=t.getItems||[];
     const total=t.totalGiveValue!=null?t.totalGiveValue:txItemsTotal(giveItems);
@@ -23685,7 +23878,6 @@ function viewCsv(){
   const preview=state.csvPreview;
   return backBtnHtml('home','ホームへ')+`
   <div class="page-head"><h2 class="page">📑 自分のデータCSV</h2>${featureGuideHelpBtn("ownCsv")}</div>
-  <p class="muted small">対象：自分の参加・支出データです。商品マスタCSVとは別です。</p>
   <p class="muted small">用途は移行・一括登録用です。書き出したファイルは、そのままでは取り込めません（復元用ではありません）。</p>
   <h3 class="sec" style="margin-top:4px">📥 自分の過去データを一括登録</h3>
   <div class="card">
@@ -23997,6 +24189,7 @@ function blankApplication(type){
   return {type:type||"イベント",
     /* イベント */
     title:"", parentId:"", eventType:"ライブ", format:"現地", isFree:false, hasMerch:false,
+    hostStatus:"開催予定", refundAvailable:true, /* 開催状態と、延期・中止時の返金の有無（管理者が選ぶ） */
     startsAt:"", endsAt:"", venue:"", doorsTime:"",
     identityCheck:"", belongings:"",
     description:"", url:"",
@@ -24191,11 +24384,11 @@ function eventFormHtml(d){
       Array.isArray(part.allowedStatuses)&&part.allowedStatuses.length
         ? sanitizeAllowedStatuses(part.allowedStatuses) : draftAllowedStatuses(d))}</div>
     <p class="muted small" style="margin:6px 0 0">イベント共通と同じ場合はそのままにしてください。</p>
-    <div style="margin-top:8px">${apField("「配信で見る」の表示（この部だけ）",`<select id="ap-part-streaming-watch-${i}">
+    ${d.format==="現地+配信"?`<div style="margin-top:8px">${apField("「配信で見る」の表示（この部だけ）",`<select id="ap-part-streaming-watch-${i}">
       <option value="" ${part.streamingWatch!==true&&part.streamingWatch!==false?"selected":""}>イベント共通と同じ</option>
       <option value="on" ${part.streamingWatch===true?"selected":""}>表示する</option>
       <option value="off" ${part.streamingWatch===false?"selected":""}>表示しない</option>
-    </select>`)}</div></details>`,
+    </select>`)}</div>`:""}</details>`,
     `removeApplyRow('parts',${i})`)).join("");
   const onsiteRows=(d.onsiteCosts&&d.onsiteCosts.length?d.onsiteCosts:[{name:"",amount:"",note:""}]).map((c,i)=>apRowCard("現地費用 "+(i+1),`
     <div class="grid2"><div>${apField("費用名",apText("ap-onsite-name-"+i,c.name,"例：ドリンク代"))}</div>
@@ -24211,7 +24404,7 @@ function eventFormHtml(d){
   const checkText=checkItemsOf(d).map(c=>c.label||c.key).join("\n");
   const tickets=d.tickets.map((t,i)=>apRowCard("チケット種別 "+(i+1),`
     ${apField("種別名",apText("ap-ticket-name-"+i,t.name,"例：VIP席／通常席／配信チケット"))}
-    ${apCheck("ap-ticket-streaming-"+i,isStreamingTicket(t),"📺 配信チケット（チェックなしは現地チケット）")}
+    ${d.format==="現地+配信"?apCheck("ap-ticket-streaming-"+i,isStreamingTicket(t),"📺 配信チケット（チェックなしは現地チケット）"):""}
     <div class="grid2"><div>${apField("本体価格（円）",apNum("ap-ticket-price-"+i,t.price,"例：8000"))}</div>
     <div>${apField("手数料（円・空欄＝未確定）",apNum("ap-ticket-fee-"+i,t.fee,"例：660"))}</div></div>
     ${bonusGoodsSelectHtml("ticket",i,bonusItemsOf(t))}
@@ -24262,7 +24455,9 @@ function eventFormHtml(d){
     ${d.eventType==="リリースイベント"?"":apField("親イベント（主タイトル）",`<select id="ap-parent" onchange="changeApplyParent(this.value)"><option value="" ${!d.parentId?"selected":""}></option>${(state.parentEvents||[]).map(par=>`<option value="${esc(par.id)}" ${String(d.parentId)===String(par.id)?"selected":""}>${esc(par.mainTitle)}</option>`).join("")}</select>`)}
     ${apField(d.parentId&&d.eventType!=="リリースイベント"?"サブタイトル":"イベント名",apText("ap-title",d.title,d.parentId&&d.eventType!=="リリースイベント"?"例：DAY1 昼公演「Spice Day」":"例：サンプル トークイベント"),true)}
     <div class="grid2"><div>${apField("イベント種別",apSelect("ap-event-type",EVENT_TYPES,d.eventType,"changeEventType(this.value)"),true)}</div>
-    <div>${apField("参加形態",apSelect("ap-format",EVENT_FORMATS,d.format),true)}</div></div>
+    <div>${apField("参加形態",apSelect("ap-format",EVENT_FORMATS,d.format,"changeApplyFormat(this.value)"),true)}</div></div>
+    <div class="grid2"><div>${apField("開催状態",apSelect("ap-host-status",["開催予定","延期","中止"],d.hostStatus||"開催予定","changeHostStatus(this.value)"))}</div>
+    <div>${["延期","中止"].includes(d.hostStatus||"開催予定")?apField("返金",apCheck("ap-refund-available",d.refundAvailable!==false,"返金あり")):""}</div></div>
     ${apField("開催日時（開始）",`<input type="datetime-local" id="ap-starts-at" value="${esc(d.startsAt||"")}" onchange="refreshApplyDuplicateNote()">`,true)}
     ${(state.applyMode==="apply"||state.applyMode==="direct")?masterDuplicateNoteHtml(d):""}
   `)}
@@ -24276,13 +24471,13 @@ function eventFormHtml(d){
     ${apField("持ち物（任意）",`<textarea id="ap-belongings" rows="3" placeholder="例：&#10;チケット&#10;身分証明書">${esc(d.belongings||"")}</textarea>`)}
     ${apField("説明",`<textarea id="ap-description" rows="4" placeholder="説明・注意事項">${esc(d.description||"")}</textarea>`)}
     ${apField("公式ページURL（httpsのみ）",apText("ap-url",d.url,"公式ページのURL（https）"))}
-    <p class="muted small" style="margin:6px 0 0">「物販あり」の場合だけイベント詳細に物販タブが表示されます。物販情報は後から登録・申請でき、発表後に「物販あり」へ変更することもできます。</p>
+    <p class="muted small" style="margin:6px 0 0">物販情報は後からでも登録・申請できます。</p>
   `,apOptionalOpen("eventOptional",eventOptionalFilled),true)}
   ${apSection("🙋 使える参加ステータス",`
     <p class="muted small" style="margin-top:0">参加登録で選べるステータスです。方式に合わせて初期値を入れています。不要なものは外してください。</p>
     ${allowedStatusesCheckboxesHtml("ap-status",draftAllowedStatuses(d))}
-    ${apCheck("ap-streaming-watch",streamingWatchChecked(d),"📺 「配信で見る」を表示する")}
-    <p class="muted small" style="margin:6px 0 0">「配信で見る」は参加ステータスではなく、部ごとのチェックで選びます（落選・未購入でも選べます）。参加形態に配信がないイベントでは表示されません。</p>
+    ${d.format==="現地+配信"?apCheck("ap-streaming-watch",streamingWatchChecked(d),"📺 「配信で見る」を表示する")+`
+    <p class="muted small" style="margin:6px 0 0">「配信で見る」は参加ステータスではなく、部ごとのチェックで選びます（落選・未購入でも選べます）。</p>`:""}
   `,false,true)}
   ${d.eventType==="リリースイベント"?apSection("💿 発売記念イベントの参加条件・部",`
     <p class="muted small" style="margin-top:0">分からない項目は空欄のままにしてください。</p>
@@ -24315,7 +24510,7 @@ function eventFormHtml(d){
     <p class="muted small" style="margin:4px 0 0">確定値を入れると解消されます。</p>
   `,apOptionalOpen("onsite",onsiteFilled),true)}
   ${apSection("🎫 チケット種別（複数登録可・任意）",`
-    <p class="muted small" style="margin-top:0">配信チケットにはチェックを入れてください。手数料が不明な場合は空欄にしてください（未確定として本体価格のみで集計）。</p>
+    <p class="muted small" style="margin-top:0">${d.format==="現地+配信"?"配信チケットにはチェックを入れてください。":""}手数料が不明な場合は空欄にしてください（未確定として本体価格のみで集計）。</p>
     ${tickets}
     <button type="button" class="btn sub" onclick="addApplyRow('tickets')">＋ チケット種別を追加</button>
   `,apOptionalOpen("tickets",ticketsFilled),true)}
@@ -24325,7 +24520,7 @@ function eventFormHtml(d){
     <button type="button" class="btn sub" onclick="addApplySystem()">＋ グループを追加</button>
   `,apOptionalOpen("phases",phasesFilled),true)}
   ${apSection("⏰ その他の期限（複数登録可・任意）",`
-    <p class="muted small" style="margin-top:0">申込期限・入金期限・当落発表は申込受付側で登録します。ここには販売開始・販売終了・変更締切（ニックネーム変更締切等）などを種類付きで登録します。</p>
+    <p class="muted small" style="margin-top:0">販売開始・販売終了・変更締切などを登録します。申込関連の期限は申込受付側です。</p>
     ${deadlineRows}
     <button type="button" class="btn sub" onclick="addApplyRow('deadlines')">＋ 期限を追加</button>
   `,apOptionalOpen("deadlines",deadlinesFilled),true)}
@@ -24524,6 +24719,8 @@ function collectApplyDraft(){
   }
   if(d.type==="イベント"){
     d.eventType=apVal("ap-event-type"); d.format=apVal("ap-format");
+    if(document.getElementById("ap-host-status")) d.hostStatus=apVal("ap-host-status");
+    if(document.getElementById("ap-refund-available")) d.refundAvailable=apChecked("ap-refund-available");
     /* リリースイベントは発売単位で親として扱うため、親イベントは持たない（選択も残さない） */
     d.parentId=d.eventType==="リリースイベント"?"":apVal("ap-parent");
     d.isFree=apChecked("ap-is-free");
@@ -24572,7 +24769,7 @@ function collectApplyDraft(){
     d.checkItems=parseCheckItemsText(apVal("ap-check-items"));
     d.tickets=d.tickets.map((t,i)=>({name:apVal("ap-ticket-name-"+i),
       price:apVal("ap-ticket-price-"+i),fee:apVal("ap-ticket-fee-"+i),
-      isStreaming:apChecked("ap-ticket-streaming-"+i),
+      isStreaming:document.getElementById("ap-ticket-streaming-"+i)?apChecked("ap-ticket-streaming-"+i):(d.format==="配信のみ"),
       bonusItems:collectBonusItemsFromDom("ticket",i,bonusItemsOf(t)),
       bonusGoodsIds:bonusExistingIdsOfItems(
         collectBonusItemsFromDom("ticket",i,bonusItemsOf(t))),
@@ -24675,6 +24872,17 @@ function changeEventType(eventType){
   collectApplyDraft();
   const d=applyDraft(); d.eventType=eventType;
   if(eventType==="リリースイベント") d.parentId="";
+  render();
+}
+/* 開催状態を変えたら「返金あり」の選択欄を出し分けるために再描画する */
+function changeApplyFormat(format){
+  collectApplyDraft();
+  const d=applyDraft(); d.format=format;
+  render();
+}
+function changeHostStatus(hostStatus){
+  collectApplyDraft();
+  const d=applyDraft(); d.hostStatus=hostStatus;
   render();
 }
 function changeApplyType(type){
@@ -25297,7 +25505,17 @@ function openReleaseDuplicate(eventId){
 function blankReleaseBulkRow(){
   return {title:"",startsAt:"",endsAt:"",venue:"",format:"",
     store:"",entryMethod:"",benefitMethod:"",prizesText:"",
-    deadline:"",partsText:"",note:"",content:"",requiredQty:""};
+    deadline:"",parts:[],note:"",content:"",requiredQty:""};
+}
+/* 日程行の部（名前・開始時刻・備考を項目で分けて持つ。
+   1行テキスト方式は表記ゆれの判別が保守できないため廃止し、
+   部はボタン＋モーダルで編集する。2026-12-24決定） */
+function bulkRowParts(row){
+  if(!row) return [];
+  if(Array.isArray(row.parts))
+    return row.parts.map(p=>({name:(p&&p.name)||"",time:(p&&p.time)||"",note:(p&&p.note)||""}));
+  if(row.partsText) return parseBulkParts(row.partsText);
+  return [];
 }
 function blankReleaseBulk(workIds,mode){
   const ids=(Array.isArray(workIds)?workIds:[workIds])
@@ -25335,7 +25553,11 @@ function releaseBulkState(){
   const b=state.releaseBulk;
   if(!["basic","schedule"].includes(b.tab)) b.tab="basic";
   if(!Array.isArray(b.rows)||!b.rows.length) b.rows=[blankReleaseBulkRow()];
-  b.rows=b.rows.map(row=>Object.assign(blankReleaseBulkRow(),row||{}));
+  b.rows=b.rows.map(row=>{
+    const r=Object.assign(blankReleaseBulkRow(),row||{});
+    r.parts=bulkRowParts(r); delete r.partsText;
+    return r;
+  });
   if(!Array.isArray(b.openRows)) b.openRows=[0];
   b.openRows=[...new Set(b.openRows.map(Number)
     .filter(i=>Number.isInteger(i)&&i>=0&&i<b.rows.length))];
@@ -25355,7 +25577,7 @@ function toggleReleaseBulkRow(index){
 }
 function releaseBulkRowSummary(row){
   if(!releaseBulkRowFilled(row)) return "未入力";
-  const parts=parseBulkParts(row.partsText).length;
+  const parts=bulkRowParts(row).length;
   /* 部が複数ある日は開催日のみ（時刻は出さない） */
   const when=row.startsAt
     ? (parts>1?fmtFull(row.startsAt.slice(0,10)):fmtDateTime(row.startsAt))
@@ -25443,8 +25665,8 @@ function openReleaseBulkFromDraft(){
   row.deadline=r.deadline||""; row.note=r.note||"";
   row.startsAt=d.startsAt||""; row.endsAt=d.endsAt||"";
   row.venue=d.venue||"";
-  row.partsText=(d.parts||[]).filter(x=>x.name||x.time)
-    .map(x=>(x.name||"")+(x.time?" "+x.time:"")+(x.note?" "+x.note:"")).join("\n");
+  row.parts=(d.parts||[]).filter(x=>x.name||x.time)
+    .map(x=>({name:x.name||"",time:x.time||"",note:x.note||""}));
   state.releaseBulk=b;
   if(!go("releaseBulk")) return false;
   state.releaseBulk=b; render();
@@ -25471,7 +25693,7 @@ function collectReleaseBulk(){
     benefitMethod:apVal("bulk-row-benefit-"+i),
     prizesText:apVal("bulk-row-prizes-"+i),
     deadline:apVal("bulk-row-deadline-"+i),
-    partsText:apVal("bulk-row-parts-"+i),note:apVal("bulk-row-note-"+i),
+    parts:bulkRowParts(row),note:apVal("bulk-row-note-"+i),
     content:apVal("bulk-row-content-"+i),
     requiredQty:apVal("bulk-row-required-"+i)}));
   return b;
@@ -25519,17 +25741,97 @@ function removeReleaseBulkRow(index){
 function parseBulkParts(text){
   return String(text||"").split(/\n/).map(x=>x.trim()).filter(Boolean)
     .map(line=>{
-      const m=line.match(/^(\S+)\s+(\d{1,2}:\d{2})(?:\s+(.*))?$/);
+      const m=line.match(/^(\S+)\s+(\d{1,2}:\d{2})(?:開始)?(?:\s+(.*))?$/);
       if(m) return {name:m[1],time:m[2],note:m[3]||""};
       return {name:line,time:"",note:""};
     });
+}
+/* 部の編集モーダル（一括登録の日程行）。部は小さなボタンで並べ、
+   押した部だけモーダルで編集する。アコーディオンだと下まで
+   入力した後に閉じるため上へ戻る必要があるため（2026-12-24決定） */
+function openBulkPartEdit(rowIndex,partIndex){
+  const b=collectReleaseBulk();
+  const row=b.rows[rowIndex]; if(!row) return false;
+  const part=bulkRowParts(row)[partIndex]; if(!part) return false;
+  state.bulkPartEdit={row:rowIndex,part:partIndex,isNew:false,
+    draft:{name:part.name,time:part.time,note:part.note}};
+  renderModal();
+  return true;
+}
+function addBulkPart(rowIndex){
+  const b=collectReleaseBulk();
+  if(!b.rows[rowIndex]) return false;
+  state.bulkPartEdit={row:rowIndex,part:-1,isNew:true,
+    draft:{name:"",time:"",note:""}};
+  renderModal();
+  return true;
+}
+function updateBulkPartEdit(field,value){
+  const d=state.bulkPartEdit; if(!d) return false;
+  d.draft[field]=value;
+  return true;
+}
+function closeBulkPartEdit(){
+  state.bulkPartEdit=null; renderModal(); return false;
+}
+function saveBulkPartEdit(){
+  const d=state.bulkPartEdit; if(!d) return false;
+  const b=releaseBulkState();
+  const row=b.rows[d.row];
+  if(!row){ state.bulkPartEdit=null; renderModal(); return false; }
+  const parts=bulkRowParts(row);
+  const part={name:String(d.draft.name||"").trim(),
+    time:d.draft.time||"",note:String(d.draft.note||"").trim()};
+  if(d.isNew) parts.push(part); else parts[d.part]=part;
+  row.parts=parts;
+  state.bulkPartEdit=null;
+  render();
+  return true;
+}
+function removeBulkPart(){
+  const d=state.bulkPartEdit; if(!d||d.isNew) return false;
+  const b=releaseBulkState();
+  const row=b.rows[d.row];
+  if(!row){ state.bulkPartEdit=null; renderModal(); return false; }
+  const parts=bulkRowParts(row);
+  parts.splice(d.part,1);
+  row.parts=parts;
+  state.bulkPartEdit=null;
+  render();
+  toast("部を削除しました");
+  return true;
+}
+function viewBulkPartEditModal(){
+  const d=state.bulkPartEdit; if(!d) return "";
+  return `<div class="modal-overlay" onclick="if(event.target===this)closeBulkPartEdit()">
+    <div class="modal" role="dialog" aria-label="部を編集する">
+      <div class="row"><h3 class="grow" style="margin:0">🕐 部を編集する</h3>
+        <button type="button" class="drawer-close" onclick="closeBulkPartEdit()"
+          aria-label="編集をキャンセルして閉じる">✕</button></div>
+      <label class="field">部の名前</label>
+      <input type="text" value="${esc(d.draft.name)}" placeholder="例：1部"
+        oninput="updateBulkPartEdit('name',this.value)">
+      <label class="field">開始時刻</label>
+      <input type="time" value="${esc(d.draft.time)}"
+        onchange="updateBulkPartEdit('time',this.value)">
+      <label class="field">備考（任意）</label>
+      <input type="text" value="${esc(d.draft.note)}" placeholder="例：がらぽん大会"
+        oninput="updateBulkPartEdit('note',this.value)">
+      <div style="height:14px"></div>
+      <button type="button" class="btn" onclick="saveBulkPartEdit()">決定</button>
+      ${d.isNew?"":`<div style="height:10px"></div>
+      <button type="button" class="btn danger" onclick="removeBulkPart()">この部を削除</button>`}
+      <div style="height:10px"></div>
+      <button type="button" class="btn sub" onclick="closeBulkPartEdit()">キャンセル</button>
+    </div></div>`;
 }
 function releaseBulkRowFilled(row){
   /* 既定値だけの日程行は未入力として扱う（空欄の日程は含まれない） */
   const defaults={format:"現地",entryMethod:"要確認",
     benefitMethod:"なし",requiredQty:"1"};
   return Object.entries(row||{}).some(([k,v])=>
-    String(v||"").trim()!==""&&String(v)!==defaults[k]);
+    k!=="parts"&&String(v||"").trim()!==""&&String(v)!==defaults[k])
+    || bulkRowParts(row).some(p=>p.name||p.time||p.note);
 }
 function releaseBulkDrafts(b){
   const c=b.common;
@@ -25555,7 +25857,7 @@ function releaseBulkDrafts(b){
         benefitMethod:row.benefitMethod||c.benefitMethod||"なし",
         prizes:parseReleasePrizesText(row.prizesText),
         deadline:row.deadline||c.deadline,note:row.note||c.note};
-      d.parts=parseBulkParts(row.partsText);
+      d.parts=bulkRowParts(row);
       if(!d.parts.length) d.parts=[{name:"",time:"",note:""}];
       d.checkItems=parseCheckItemsText(c.checkItemsText);
       d.tickets=[{name:"",price:"",fee:"",isStreaming:false,bonusItems:[],bonusGoodsIds:[],perkNames:[]}];
@@ -25761,7 +26063,7 @@ function importReleaseBulkAnnouncement(textArg){
     const first=times[0]||(r._times||[])[0]||"";
     /* 時刻が取れなかった日程は00:00で補完せず、開催日時を未入力にする */
     r.startsAt=first?r._date+"T"+first:"";
-    r.partsText=(r._parts||[]).join("\n");
+    r.parts=parseBulkParts((r._parts||[]).join("\n"));
     delete r._date; delete r._times; delete r._parts; delete r._inContent;
   });
   b.rows=rows;
@@ -25818,7 +26120,10 @@ function viewReleaseBulk(){
     </select>`)}</div></div>
     ${apField("景品（1行に1賞・賞名｜景品名｜3種）",`<textarea id="bulk-row-prizes-${i}" rows="2" placeholder="例：CDジャケットサイン会参加券&#10;会場限定ブロマイド｜会場限定ブロマイド｜3種">${esc(row.prizesText||"")}</textarea>`)}
     ${apField("応募・申込期限",apDateTime("bulk-row-deadline-"+i,row.deadline))}
-    ${apField("部（1行に1部・任意）",`<textarea id="bulk-row-parts-${i}" rows="3" placeholder="例：&#10;1部 12:00&#10;2部 15:00 がらぽん大会">${esc(row.partsText||"")}</textarea>`)}
+    ${apField("部（任意）",`<div class="row" style="flex-wrap:wrap;gap:6px">
+      ${bulkRowParts(row).map((p,j)=>`<button type="button" class="btn sub small-btn" onclick="openBulkPartEdit(${i},${j})">${esc((p.name||"部")+(p.time?" "+p.time:""))}</button>`).join("")}
+      <button type="button" class="btn sub small-btn" onclick="addBulkPart(${i})">＋ 部を追加</button>
+    </div>`)}
     ${apField("イベント内容",`<textarea id="bulk-row-content-${i}" rows="2" placeholder="例：あぐぽんがらぽん大抽選大会">${esc(row.content||"")}</textarea>`)}
     ${apField("参加条件の備考",apText("bulk-row-note-"+i,row.note,"例：参加方法は公式HPで要確認"))}
     ${rowDup.length?`<div class="warn-note">⚠️ 同じ日時・会場のイベントがあります：${rowDup.map(esc).join("／")}</div>`:""}
@@ -25841,7 +26146,7 @@ function viewReleaseBulk(){
     ||(c.targetProductIds||[]).length);
   const basicPanel=`<div class="card">
     <div class="bold">📋 公式告知文から入力する</div>
-    <p class="muted small" style="margin:6px 0">告知文を貼り付けると、日程・会場・部・イベント内容を読み取って日程タブに入れます。参加形態と参加方法も推定します。</p>
+    <p class="muted small" style="margin:6px 0">告知文を貼ると、日程・会場・部などを読み取ります。</p>
     <textarea id="bulk-announcement" rows="4" placeholder="公式告知文を貼り付け"></textarea>
     <div style="height:8px"></div>
     <button type="button" class="btn sub" onclick="importReleaseBulkAnnouncement()">告知文から入力する</button>
@@ -26269,6 +26574,8 @@ function scheduleAutoSaveInputDraft(fromRender){
 function autoSaveInputDraft(){
   const kind=autoDraftKindForScreen();
   if(!kind) return false;
+  /* 支出登録は一時保存しない（2026-12-25決定）。離脱時は破棄確認を出す */
+  if(kind==="expense") return false;
   const snap=inputDraftSnapshot(kind);
   if(!snap) return false;
   if(state.autoDraftBaseline[kind]===undefined){
@@ -27000,6 +27307,8 @@ function publishApplication(p,opts){
       status:null, userPayDeadline:null, reminder:reminderDefaults()}))
   })).filter(sys=>sys.phases.length);
   state.events.push({id:newEventId, title:p.title, parentId:p.parentId||null,
+    hostStatus:["開催予定","延期","中止"].includes(p.hostStatus)?p.hostStatus:"開催予定",
+    refundAvailable:p.refundAvailable!==false, originalDate:"", originalTime:"",
     subtitle:p.parentId?p.title:"", date:startsAt.slice(0,10),
     time:timePart?timePart+"開始":"時間未定", venue:p.venue||"未定",
     endsAt:p.endsAt||"", doorsTime:p.doorsTime||"",
@@ -27161,8 +27470,7 @@ function applicationDetailHtml(p){
       ${p.deadlines.map(dl=>kvRow(deadlineLabel(dl),dl.at?fmtDateTime(dl.at):"")).join("")}
       </div>`:""}
       <h3 class="sec">🎫 チケット種別（${(p.tickets||[]).length}件）</h3><div class="card">
-      ${(p.tickets||[]).length?p.tickets.map(t=>
-        `<div class="kv"><span>${esc(t.name)} <span class="pill ${isStreamingTicket(t)?"violet":"sky"}">${isStreamingTicket(t)?"📺 配信チケット":"🎫 現地チケット"}</span>${ticketBonusHtml(t)}</span><span>本体 <span class="money">${yen(t.price)}</span> ＋ ${ticketFeeIsUndecided(t)?ticketFeeBadgeHtml(t):'手数料 <span class="money">'+yen(t.fee)+"</span>"}</span></div>`).join("")
+      ${(p.tickets||[]).length?p.tickets.map(t=>ticketTypeRowHtml(t)).join("")
         :`<div class="muted">登録なし（無料イベント等）</div>`}</div>
       <h3 class="sec">📋 申込受付（グループ${applicationSystems(p).length}件／申込${flatApplyPhases(applicationSystems(p)).length}件）</h3>
       ${applicationSystems(p).length?applicationSystems(p).map((sys,i)=>`<div class="card">
@@ -28186,7 +28494,7 @@ function viewHistory(){
   }
   return backBtnHtml("home","ホームへ")+`
   <h2 class="page">🕘 履歴</h2>
-  <p class="muted small">購入・取引（交換・譲渡・買取・売却）・返金を日付順にまとめています。押すと元の詳細を開きます。</p>
+  <p class="muted small">購入・取引・返金を日付順に表示します。押すと元の詳細を開きます。</p>
   ${listSearchHtml("history","🔍 商品・相手・店舗・日付で検索")}
   <div id="list-body-history">${historyListHtml()}</div>`;
 }
@@ -29069,6 +29377,134 @@ function goBack(fallback){
   ];
 })();
 render();
+</script>
+
+<script>
+/* ===== 大量データ確認用 v2（このファイル専用） =====
+   参加登録あり／未登録／落選・キャンセルを各120件、CDは1作品300〜400枚購入の前提で増やす。
+   表示の崩れ・見づらさの確認用で、数字の整合性は本データでは保証しない。 */
+(function(){
+  const clone = (o, seen) => {
+    if(o === null || typeof o !== "object") return o;
+    seen = seen || new WeakMap();
+    if(seen.has(o)) return seen.get(o);
+    const out = Array.isArray(o) ? [] : {};
+    seen.set(o, out);
+    for(const k of Object.keys(o)){
+      if(k.startsWith("_")) continue;
+      const v = o[k];
+      if(typeof v === "function") continue;
+      out[k] = clone(v, seen);
+    }
+    return out;
+  };
+  const pad = (n,w) => String(n).padStart(w,"0");
+  const dateStr = (base, addDays) => { const d = new Date(base); d.setDate(d.getDate()+addDays);
+    return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2); };
+  let nid = 5000;
+  /* --- イベント：テンプレートは単独フェーズ持ちの event 2 --- */
+  const evTpl = state.events.find(e=>e.id===2) || state.events[0];
+  const mkEvent = (tag, i, status, base, step) => {
+    const t = clone(evTpl);
+    t.id = nid++;
+    t.parentId = null; if("parentEventId" in t) t.parentEventId = null;
+    t.title = (i % 17 === 0)
+      ? "【量産"+tag+pad(i+1,3)+"】"+"とても長いタイトルのイベントです ".repeat(3)
+      : "【量産"+tag+pad(i+1,3)+"】"+(evTpl.title||"イベント");
+    t.date = dateStr(base, Math.floor(i * step));
+    if(status === null){ t.systems = []; }
+    else if(t.systems && t.systems[0] && t.systems[0].phases && t.systems[0].phases[0]){
+      t.systems[0].phases[0].status = status;
+    }
+    state.events.push(t);
+    return t;
+  };
+  const groupA = [], groupC = [];
+  for(let i=0;i<60;i++) groupA.push(mkEvent("A", i, "参加済", "2025-09-01", 2.6));
+  for(let i=0;i<60;i++) groupA.push(mkEvent("A", i+60, "参加予定", "2027-01-05", 2.6));
+  for(let i=0;i<120;i++) mkEvent("B", i, null, "2026-03-01", 3.0);
+  for(let i=0;i<60;i++) groupC.push(mkEvent("C", i, "落選", "2025-10-01", 2.4));
+  for(let i=0;i<60;i++) groupC.push(mkEvent("C", i+60, "キャンセル", "2025-11-01", 2.4));
+  /* --- 返金 約8件（アプリ自身の登録関数で作る） --- */
+  const refundTargets = [groupA[3], groupA[10], groupA[61], groupA[70], groupC[5], groupA[20], groupA[80], groupA[15]];
+  const refundKinds = ["払い戻し","リセール","譲渡","払い戻し","リセール","払い戻し","譲渡","払い戻し"];
+  refundTargets.forEach((e,i)=>{ if(e) registerRefund(e.id, refundKinds[i], 3000 + i*1100, "2026-12-"+pad(10+i,2)); });
+  /* --- グッズ +120件 --- */
+  const gTpl = state.goods.find(g=>g.id===101) || state.goods[0];
+  const cats = ["アクリルスタンド","缶バッジ","Tシャツ","ブロマイド","キーホルダー","タオル","ペンライト","その他"];
+  for(let i=0;i<120;i++){
+    const g = clone(gTpl);
+    g.id = nid++;
+    g.name = (i % 19 === 0) ? "【量産"+pad(i+1,3)+"】"+"とても長い名前のグッズです ".repeat(2) : "【量産"+pad(i+1,3)+"】サンプルグッズ";
+    g.cat = cats[i % cats.length];
+    g.price = 500 + (i % 20) * 250;
+    g.qty = (i % 10 === 9) ? 150 + i : (i % 9);
+    g.eventId = null; g.history = [];
+    state.goods.push(g);
+  }
+  /* --- CD作品 +30件（1作品あたり所持300〜400枚） --- */
+  const wTpl = clone(state.cdWorks[0]);
+  for(let i=0;i<30;i++){
+    const w = clone(wTpl);
+    w.id = nid++;
+    w.title = "【量産"+pad(i+1,3)+"】サンプルアルバム Vol."+(i+1);
+    w.release = dateStr("2025-06-01", i * 23);
+    const totalOwned = 300 + (i % 5) * 25; /* 300〜400 */
+    w.editions = (wTpl.editions||[]).slice(0, 2).map((ed, j) => {
+      const e2 = clone(ed);
+      e2.id = nid++;
+      e2.owned = j === 0 ? Math.round(totalOwned * 0.6) : totalOwned - Math.round(totalOwned * 0.6);
+      e2.reserved = (i % 5 === 0) ? 30 : 0;
+      e2.holdings = e2.owned ? [{qty: e2.owned}] : [];
+      return e2;
+    });
+    state.cdWorks.push(w);
+  }
+  syncCdWorks();
+  /* --- CD購入レコード：全作品で1作品300〜400枚買った前提にする --- */
+  let rid = 5000;
+  state.cdWorks.forEach((w, wi) => {
+    const eds = w.editions || [];
+    const workTarget = 300 + (wi % 5) * 25; /* 作品ごとに300〜400枚 */
+    eds.forEach((ed, ei) => {
+      const target = Math.round(workTarget / Math.max(1, eds.length)) + (ei === 0 ? workTarget - Math.round(workTarget / Math.max(1, eds.length)) * eds.length : 0);
+      let rest = target, k = 0;
+      while(rest > 0){
+        const qty = Math.min(rest, 40 + ((wi + k * 13) % 60));
+        rest -= qty; k++;
+        state.expenseRecords.push({id: rid++, eventId: null, kind: "CD", cdId: ed.id, qty: qty,
+          unitPrice: ed.price || 3300,
+          label: "【量産】"+w.title+" "+ed.edition+" ×"+qty,
+          amount: (ed.price || 3300) * qty, date: dateStr("2026-01-15", (wi * 29 + k * 47) % 330)});
+      }
+    });
+  });
+  /* --- 欲しいもの +120件 --- */
+  for(let i=0;i<120;i++){
+    state.wishlist.push({id: nid++, name: "【量産"+pad(i+1,3)+"】欲しいものサンプル", note: "大量データ確認用 "+(i+1), emoji: "⭐"});
+  }
+  /* --- 通知 +60件 --- */
+  const nTpl = state.notifications.find(n=>n.cat==="OPERATION") || state.notifications[0];
+  for(let i=0;i<60;i++){
+    const n = clone(nTpl);
+    n.id = nid++;
+    n.title = "【量産"+pad(i+1,3)+"】お知らせサンプル";
+    n.when = "12/"+pad((i % 28)+1,2)+" 10:00";
+    n.eventId = null;
+    state.notifications.push(n);
+  }
+  /* --- 取引 +40件 --- */
+  const tTpl = clone(state.transactions[0]);
+  for(let i=0;i<40;i++){
+    const t = clone(tTpl);
+    t.id = nid++;
+    t.partner = "量産相手"+pad(i+1,3)+"さん";
+    t.eventId = null;
+    state.transactions.push(t);
+  }
+  document.title = document.title + "（大量データ確認用）";
+  render();
+})();
 </script>
 </body>
 </html>
