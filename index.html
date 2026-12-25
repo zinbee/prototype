@@ -1654,7 +1654,8 @@ function openPriceUpdate(kind,id){
      など商品が決まっていない入口からの場合だけ出す */
   if(kind&&id!==undefined&&id!==null) return openPriceUpdateForProduct(kind,id);
   state.priceUpdateDirectKey=null;
-  go("priceUpdate");
+  state.masterType="price";
+  go("masterList");
   return true;
 }
 /* 商品が決まっている入口（CD詳細・グッズ詳細のボタン）から、その商品の
@@ -1744,7 +1745,7 @@ function priceProductsListHtml(){
     <label class="checkrow"><input type="checkbox" id="price-select-page"
       ${allChecked?"checked":""} ${filteredKeys.length?"":"disabled"}
       onchange="togglePriceProductsOnPage(this.checked)">
-      <span>絞り込み結果をすべて選択する（${filteredKeys.length}件）<span class="muted small">（価格なしの商品は対象外です）</span></span></label>
+      <span>価格のある商品をすべて選択する（${filteredKeys.length}件）</span></label>
   </div>`+
   pg.items.map(p=>{
     const checked=sel.includes(p.key);
@@ -1768,31 +1769,6 @@ function priceProductsListHtml(){
       </span>
     </label></div>`;
   }).join("")+listTabsFor("priceProducts",pg);
-}
-function viewPriceUpdate(){
-  const canDirect=canAdminFeature("priceUpdate");
-  const n=priceSelectionKeys().length;
-  return `<div class="page-head"><h2 class="page">🏷️ ${priceUpdateScreenTitle()}</h2>${featureGuideHelpBtn("priceUpdate")}</div>
-  <p class="muted small">${canDirect
-    ?"価格履歴へ直接反映します。商品を選んで「修正する」を押してください。複数選択できます。"
-    :"管理者が承認すると価格履歴へ反映されます。商品を選んで「修正する」を押してください。複数選択できます。"}</p>
-  ${priceSecHeadHtml(canDirect?"📋 価格履歴を更新する商品":"📋 リクエストする商品")}
-  ${listSearchHtml("priceProducts","🔍 商品名・カテゴリで検索")}
-  <div id="list-body-priceProducts">${priceProductsListHtml()}</div>
-  ${myPriceRequestsAllHtml()}
-  ${canUseProductCsv()?productCsvCardHtml():""}
-  <div class="price-select-bar">
-    <div class="row" style="align-items:center">
-      <span class="bold grow" id="price-selected-count">選択中 ${n}件</span>
-      <button type="button" class="btn sub small-btn" id="price-clear-btn" ${n?"":"disabled"}
-        onclick="clearPriceSelection()">選択を解除</button>
-    </div>
-    <div style="height:8px"></div>
-    <button type="button" class="btn" id="price-edit-btn" ${n?"":"disabled"}
-      onclick="openPriceUpdateEdit()">修正する</button>
-    <p class="muted small" style="margin:8px 0 0">価格なしの商品は選択できません。</p>
-  </div>
-  <div style="height:24px"></div>`;
 }
 /* ===== 値段の修正画面（選択した商品の一括入力） ===== */
 function priceDraftSnapshot(d){
@@ -1917,7 +1893,7 @@ function viewPriceUpdateEdit(){
     return back+`<div class="card empty">商品が選択されていません<br>
       <span class="small">商品一覧で値段を修正する商品を選んでください</span>
       <div style="height:12px"></div>
-      <button type="button" class="btn sub small-btn" onclick="goBack('priceUpdate')">商品一覧へ戻る</button></div>`;
+      <button type="button" class="btn sub small-btn" onclick="goBack('masterList')">商品一覧へ戻る</button></div>`;
   const d=ensurePriceUpdateDraft();
   const items=d.keys.map(k=>priceProductEntry(k)).filter(Boolean);
   return back+`
@@ -2049,7 +2025,7 @@ function doSubmitPriceUpdateBulk(items,note){
       affected+=r.affected; totalDelta+=r.totalDelta;
     });
     state.priceUpdateSelection=[]; state.priceUpdateDraft=null;
-    if(!backToDirectProduct()) go("priceUpdate");
+    if(!backToDirectProduct()){ state.masterType="price"; go("masterList"); }
     toast("値段を更新しました"+(directKey?"":"（"+items.length+"件）")
       +(affected?"／手入力でない購入"+affected+"件を期間価格で再集計しました（差額"
         +(totalDelta>=0?"+":"−")+yen(Math.abs(totalDelta))+"）":""));
@@ -2066,7 +2042,7 @@ function doSubmitPriceUpdateBulk(items,note){
       status:"申請中",when:"たった今",result:""});
   });
   state.priceUpdateSelection=[]; state.priceUpdateDraft=null;
-  if(!backToDirectProduct()) go("priceUpdate");
+  if(!backToDirectProduct()){ state.masterType="price"; go("masterList"); }
   toast("値段修正をリクエストしました（"+(directKey?"管理者の確認待ち":items.length+"件・管理者の確認待ち")+"）");
   return true;
 }
@@ -2501,8 +2477,6 @@ function productCsvCardHtml(){
   <div class="card">
     <p class="muted small" style="margin-top:0">対象：商品マスタ（グッズ・CD）。直接反映できない部分は申請・リクエストとして送られます。</p>
     <div class="row" style="flex-wrap:wrap">
-      <button type="button" class="btn sub small-btn grow" id="product-csv-export-selected"
-        ${n?"":"disabled"} onclick="exportProductsCsv('selected')">選択した${n}件を商品マスタCSV出力</button>
       <button type="button" class="btn sub small-btn grow"
         onclick="exportProductsCsv('all')">全商品を商品マスタCSV出力</button>
     </div>
@@ -2713,18 +2687,18 @@ const state = {
   notifications: [
     {id:6, cat:"OPERATION", icon:"📢", title:"管理者からのお知らせ", when:"今日 12:00", unread:true,
      body:"直近のイベントを登録しました。\n・12/27 忘年会〈昼公演・夜公演〉\n・2027/1/30〜31 ランドマークホール公演"},
-    {id:7, cat:"REMINDER", kind:"当落発表", icon:"⏰", title:"参加ステータスの更新をお願いします", eventId:6, when:"今日 12:00", unread:true,
+    {id:7, cat:"REMINDER", kind:"当落発表", icon:"⏰", title:"参加ステータスの更新をお願いします", eventId:20, when:"今日 12:00", unread:true,
      body:"当落発表を過ぎています。参加ステータスを更新してください。"},
     {id:1, cat:"OPERATION", icon:"🎤", title:"新しいイベントが公開されました", eventId:6, when:"今日 10:00", unread:true,
      body:"「サンプル バースデーイベント 2027」が登録されました。\n\n開催日：2027年3月14日 15:00開演\n会場：サンプル劇場\n申込期限：2027年1月20日\n\n"},
-    {id:2, cat:"REMINDER", kind:"入金期限", icon:"💳", title:"入金期限が近づいています", eventId:6, when:"今日 9:00", unread:true,
-     body:"サンプル バースデーイベント 2027の入金期限は明日 12/21 23:59 です（通知のサンプル）。\n\n期限を過ぎると当選が無効になる場合があります。"},
-    {id:3, cat:"REMINDER", icon:"💿", title:"発売情報のお知らせ", when:"昨日 20:00", unread:true,
+    {id:2, cat:"REMINDER", kind:"入金期限", icon:"💳", title:"入金期限が近づいています", eventId:1, when:"今日 9:00", unread:true,
+     body:"DAY1 昼公演「Spice Day」の入金期限は明日 12/20 23:59 です。\n\n期限を過ぎると当選が無効になる場合があります。"},
+    {id:3, cat:"REMINDER", icon:"💿", title:"発売情報のお知らせ", when:"昨日 20:00", unread:true, cdWorkId:1,
      body:"2ndアルバム「この気持ちを永遠に隠し通すことなんてできない」は2026年11月5日発売です（発売日は画面確認用の仮定）。\n\n初回限定盤・通常盤の2形態です。"},
-    {id:4, cat:"OPERATION", icon:"✅", title:"申請が承認されました", when:"12/17", unread:false,
+    {id:4, cat:"OPERATION", icon:"✅", title:"申請が承認されました", when:"12/17", unread:false, link:"applyHub",
      body:"申請したイベントが公開されました。"},
-    {id:5, cat:"REMINDER", kind:"申込期限", icon:"🎫", title:"申込期限のお知らせ", when:"12/16", unread:false,
-     body:"サンプル ファンミーティングの申込期限は 12/25 です。"}
+    {id:5, cat:"REMINDER", kind:"申込期限", icon:"🎫", title:"申込期限のお知らせ", when:"12/16", unread:false, eventId:8,
+     body:"サンプル ファンミーティングの申込期限（FC先行）は 1/5 23:59 です。"}
   ],
   /* 共通物販情報（複数イベントに紐付け、修正は全イベントに反映）。
      イベント側は merchId で指すだけ。購入・抽選記録はイベントごとに付く。 */
@@ -2762,7 +2736,7 @@ const state = {
      tickets:[{name:"S席（お見送り会＆特典グッズ付き）",price:12000,fee:null,isStreaming:false,bonusGoodsIds:[101],perkNames:["お見送り会"]},{name:"A席",price:9900,fee:null,isStreaming:false,bonusGoodsIds:[],perkNames:[]}],
      systems:[{id:1, phases:[
        {id:11, name:"プレイガイド先行", method:"要確認", applyStart:"2026-12-12T10:00", applyDeadline:"2026-12-16T23:59",
-        resultAt:null, payDeadline:null, status:"入金待ち", ticketTypeIndex:0, ticketQty:1, ticketPurchaseDate:null,
+        resultAt:null, payDeadline:"2026-12-20T23:59", status:"入金待ち", ticketTypeIndex:0, ticketQty:1, ticketPurchaseDate:null,
         userPayDeadline:null, reminder:{daysBefore:0,time:"19:00"}}
      ]}],
      expenses:{ticket:0,fee:0,goods:0,cd:0,transport:0,lodging:0}},
@@ -3153,7 +3127,9 @@ const state = {
      salesStart:"2026-12-26", note:"福袋グループ（サンプル）。福袋自体に価格が付き、中身のグッズ一つ一つには値段が付きません"}
   ],
   goods: [
-    {name:"サンプル アクリルスタンド", cat:"アクリルスタンド", release:"2026-11-08", price:2500, qty:2, emoji:"🧍", color:"#ffe0ec"},
+    {name:"サンプル アクリルスタンド", cat:"アクリルスタンド", release:"2026-11-08", price:2500, qty:2, emoji:"🧍", color:"#ffe0ec",
+     history:[{when:"2026/12/10",reason:"購入",delta:1,unitPrice:2300,amount:2300,isManualPrice:true},
+              {when:"2026/12/10",reason:"購入",delta:1,note:"サンプル初期在庫"}]},
     {name:"サンプル ライブTシャツ", cat:"Tシャツ", release:"2026-08-23", price:4000, qty:1, emoji:"👕", color:"#dcefff"},
     {name:"サンプル ペンライト", cat:"ペンライト", release:"2026-07-12", price:4500,
      priceHistory:[{effectiveFrom:"",price:4000,reason:"初期価格"},{effectiveFrom:"2026-10-01",price:4500,reason:"値上げ"}], /* 価格変更のサンプル */ qty:1, emoji:"🔦", color:"#fff0d6"},
@@ -3214,7 +3190,7 @@ const state = {
      originalReleaseDate:"", preorderStart:"", preorderEnd:"", description:"発売日は画面確認用の仮定（2026/11/5）です。公式発表の発売日は2027/2/24で、参加・購入のサンプルデータはこの仮定に基づきます。", url:"",
      emoji:"💿", color:"#ffe0ec",
      tracks:["ね？（ほか全13曲・曲目詳細は要確認）"],
-     storeBonuses:[{store:"アニメイト／ゲーマーズ",bonus:"形態別絵柄の缶バッジ＋L判ブロマイド",note:"",bonusGoodsIds:[104,105]},{store:"タワーレコード等",bonus:"L判ブロマイド",note:"",bonusGoodsIds:[105]},{store:"Amazon",bonus:"メガジャケ",note:"",bonusGoodsIds:[106]},{store:"ゲーマーズ（早期予約）",bonus:"あぐぽんイラストシール",note:"無くなり次第終了",bonusGoodsIds:[107]}],
+     storeBonuses:[{store:"アニメイト／ゲーマーズ",chainIds:["animate","gamers"],bonus:"形態別絵柄の缶バッジ＋L判ブロマイド",note:"",bonusGoodsIds:[104,105]},{store:"タワーレコード等",chainIds:["tower"],bonus:"L判ブロマイド",note:"",bonusGoodsIds:[105]},{store:"Amazon",chainIds:["amazon"],bonus:"メガジャケ",note:"",bonusGoodsIds:[106]},{store:"ゲーマーズ（早期予約）",chainIds:["gamers"],bonus:"あぐぽんイラストシール",note:"無くなり次第終了",bonusGoodsIds:[107]}],
      editions:[
        {id:1, edition:"初回限定盤（CD+Blu-ray）", price:4400, owned:54, reserved:0,
         catalogNumber:"COZX-2350〜1", jan:"", isSet:true, setStore:"アニメイト／ゲーマーズ", setGoodsIds:[108], setGoodsPrice:1100,
@@ -3348,12 +3324,12 @@ const NAV_CONTEXT_KEYS=["currentEventId","currentCdId","currentCdWorkId","curren
 const SCREEN_LABELS={login:"ログイン",register:"招待コード登録",home:"ホーム",
   notifications:"通知一覧",notificationDetail:"通知詳細",events:"イベント一覧",search:"全体検索",releaseParent:"発売記念イベント",
   eventDetail:"イベント詳細",parentEvent:"親イベント",calendar:"カレンダー",stats:"集計",cdStats:"CD集計",
-  goods:"グッズ在庫",cds:"発売情報一覧",cdDetail:"CD詳細",admin:"管理者メニュー",
-  adminApplications:"申請一覧",adminCorrections:"修正申請一覧",adminPriceRequests:"値段修正リクエスト一覧",priceUpdate:"商品の値段（商品マスタCSV）",priceUpdateEdit:"値段の修正",adminEvents:"登録済みイベントの編集",adminParents:"親イベント管理",
+  goods:"グッズ在庫",cds:"CD・発売情報",cdDetail:"CD詳細",admin:"管理者画面",
+  adminApplications:"申請一覧",adminCorrections:"修正申請一覧",adminPriceRequests:"値段修正リクエスト一覧",priceUpdateEdit:"値段の修正",masterList:"マスタ一覧",adminEvents:"登録済みイベントの編集",adminParents:"親イベント管理",
   adminNotice:"お知らせ送信",adminInvite:"招待コード発行",adminUsers:"ユーザー管理",
   settings:"設定",expense:"支出登録",goodsRegister:"グッズ登録",
   participation:"イベント参加登録",trips:"遠征一覧",tripDetail:"遠征詳細",
-  goodsDetail:"グッズ詳細",transactions:"交換・譲渡",budget:"予算設定",recurring:"定期支出",csv:"自分のデータCSV",
+  goodsDetail:"グッズ詳細",transactions:"交換・譲渡・買取・売却",budget:"予算設定",recurring:"定期支出",csv:"自分のデータCSV",
   apply:"マスタ申請",applyHub:"マスタ申請",masterDrafts:"一時保存リスト",releaseBulk:"リリースイベント一括登録",account:"アカウント",withdraw:"退会手続き",applicationDetail:"申請詳細",help:"用語・使い方",merchEdit:"物販情報登録",purchaseDetail:"購入詳細",cdReleaseBreakdown:"リリースイベント内訳",history:"履歴"};
 let navHistory=[];      /* [{screen,ctx}] 遷移元スタック */
 let navLastSnapshot=null; /* 直近レンダリング時点の画面文脈（遷移前の状態） */
@@ -3413,6 +3389,10 @@ function backLabel(fallbackLabel){
     return (top0.ctx&&top0.ctx.applyMode==="direct"?"マスタ登録":"マスタ申請")+"へ";
   if(top0&&top0.screen==="releaseBulk")
     return "リリースイベント一括"+(top0.ctx&&top0.ctx.releaseBulk&&top0.ctx.releaseBulk.mode==="direct"?"登録":"申請")+"へ";
+  if(top0&&top0.screen==="applyHub")
+    return (canAdminFeature("masterCreate")?"マスタ登録":"マスタ申請")+"へ";
+  if(top0&&top0.screen==="releaseParent"&&state.currentReleaseParentKey)
+    return releaseParentTitle(state.currentReleaseParentKey)+"へ";
   const top=navHistory[navHistory.length-1];
   if(top && SCREEN_LABELS[top.screen]) return SCREEN_LABELS[top.screen]+"へ";
   return fallbackLabel;
@@ -3575,9 +3555,17 @@ function cdStatusForDate(cd,dateIso){
 const RELEASE_ENTRY_METHODS=["要確認","先着配布","事前抽選（応募券）","事前抽選（CD予約）","当日配布","購入枚数分（ビンゴカード）","観覧フリー"];
 const RELEASE_BENEFIT_METHODS=["なし","抽選","じゃんけん（勝数）","ビンゴ（順位）","全員配布"];
 function blankReleaseInfo(){
-  return {targetProduct:"",targetProductIds:[],requiredQty:"",store:"",
+  return {targetProduct:"",targetProductIds:[],requiredQty:"",store:"",shopScope:null,
     entryMethod:"要確認",benefitMethod:"なし",prizes:[],
     deadline:"",note:""};
+}
+/* 購入先の範囲の表示文（例：開催店舗のみ（AKIHABARAゲーマーズ本店）） */
+function releaseScopeText(r){
+  const sc=r&&r.shopScope;
+  if(!sc||!sc.type||sc.type==="any") return "制限なし";
+  if(sc.type==="store") return "開催店舗のみ（"+(storeNameOf(sc.storeId)||"未選択")+"）";
+  if(sc.type==="chain") return "チェーン限定（"+(chainNameOf(sc.chainId)||"未選択")+"）";
+  return "制限なし";
 }
 /* 旧「参加方法」1選択肢からの移行 */
 function normalizeReleaseInfo(r){
@@ -3953,7 +3941,7 @@ function releaseInfoHtml(e){
         +(r.targetProduct?"（補足："+r.targetProduct+"）":"")
       : (r.targetProduct||"未設定（要確認）")],
     ["必要枚数・条件",r.requiredQty?String(r.requiredQty)+( /^\d+$/.test(String(r.requiredQty))?"枚":""):"要確認"],
-    ["購入店舗等",r.store||"要確認"],
+    ["購入店舗等",r.shopScope?releaseScopeText(r):(r.store||"要確認")],
     ["参加の決まり方",r.entryMethod||"要確認"],
     ["特典の決まり方",r.benefitMethod||"なし"],
     ...(r.prizes&&r.prizes.length?[["景品",releasePrizesLabel(r.prizes)]]:[]),
@@ -4050,8 +4038,9 @@ function cdReservationEntryHtml(e,part){
       <input type="number" id="release-cd-price-${e.id}-${gi}" value="${formReset?"":priceAtDate(first,e.date)}" min="0" step="1"></div></div>
     <div class="grid2"><div><label class="field">購入日（支払日）</label>
       <input type="date" id="release-cd-date-${e.id}-${gi}" value="${esc(releaseCdCartMeta(e.id,part.id).date||e.date)}"></div>
-    <div><label class="field">購入先（任意）</label>
-      <input type="text" id="release-cd-shop-${e.id}-${gi}" value="${esc(releaseCdCartMeta(e.id,part.id).shop||shopGuess)}" placeholder="例：リミスタ"></div></div>
+    <div>${releaseShopScopeOf(e)&&releaseShopScopeOf(e).type==="store"
+      ?`<label class="field">購入先（開催店舗）</label><div class="bold" style="padding:10px 0">🏪 ${esc(storeNameOf(releaseShopScopeOf(e).storeId))}</div>`
+      :storeFieldHtml("購入先（任意）",shopDisplayOf(releaseCdCartMeta(e.id,part.id).shop||shopGuess,releaseCdCartMeta(e.id,part.id).shopStoreId),"openStorePicker('releaseCd',"+e.id+",'"+part.id+"')")}</div></div>
     <label class="field">手数料（送料含む・任意）</label>
     <input type="number" id="release-cd-fee-${e.id}-${gi}" min="0" step="1"
       value="${esc(releaseCdCartMeta(e.id,part.id).fee||"")}" placeholder="例：550">
@@ -4237,8 +4226,9 @@ function releaseCdPurchasesHtml(e){
         <input type="number" id="release-cd-price-${e.id}-${gIndex}" value="${formReset?"":priceAtDate(first,e.date)}" min="0" step="1"></div></div>
       <div class="grid2"><div id="release-cd-date-wrap-${e.id}-${gIndex}"${cdStatusForDate(first,e.date)==="予約中"?"":' style="display:none"'}><label class="field">購入日（支払日）</label>
         <input type="date" id="release-cd-date-${e.id}-${gIndex}" value="${esc(releaseCdCartMeta(e.id,g.partId).date||e.date)}"></div>
-      <div><label class="field">購入先（任意）</label>
-        <input type="text" id="release-cd-shop-${e.id}-${gIndex}" value="${esc(releaseCdCartMeta(e.id,g.partId).shop||shopGuess)}" list="release-cd-shop-list-${e.id}" placeholder="例：ゲーマーズ"></div></div>
+      <div>${releaseShopScopeOf(e)&&releaseShopScopeOf(e).type==="store"
+        ?`<label class="field">購入先（開催店舗）</label><div class="bold" style="padding:10px 0">🏪 ${esc(storeNameOf(releaseShopScopeOf(e).storeId))}</div>`
+        :storeFieldHtml("購入先（任意）",shopDisplayOf(releaseCdCartMeta(e.id,g.partId).shop||shopGuess,releaseCdCartMeta(e.id,g.partId).shopStoreId),"openStorePicker('releaseCd',"+e.id+",'"+g.partId+"')")}</div></div>
       <label class="field">手数料（送料含む・任意）</label>
       <input type="number" id="release-cd-fee-${e.id}-${gIndex}" min="0" step="1"
         value="${esc(releaseCdCartMeta(e.id,g.partId).fee||"")}" placeholder="例：550">
@@ -4262,7 +4252,6 @@ function releaseCdPurchasesHtml(e){
       <button type="button" class="btn" ${cartItems.length?"":"disabled"} onclick="submitReleaseCdPurchase(${e.id},${gIndex})">＋ 登録する</button>
       ${cartItems.length?"":'<p class="muted small" style="margin:6px 0 0">先に商品を追加してください。登録は追加済みの品目だけが対象です。</p>'}
     </div>
-    <datalist id="release-cd-shop-list-${e.id}">${shopOptions.map(n=>`<option value="${esc(n)}"></option>`).join("")}</datalist>
     </div>`:""}
   </div>`;
 }
@@ -4315,9 +4304,9 @@ function registerReleaseCdPurchase(eventId,partId,cdId,qty,price,date,shop,bundl
   const rec=recordExpense(e.id,"CD",label,amt,date,
     {checkoutId:checkoutId,releaseCd:true,partId:part?part.id:null,partName:part?partLabel(part):"",
      cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:"in",
-     shop:shop,purchaseKey:purchaseKey,
+     shop:shop,shopStoreId:(opts&&opts.shopStoreId)||null,purchaseKey:purchaseKey,
      bundle:!!bundleGoodsAmt,bundleGoodsAmt:bundleGoodsAmt});
-  const bonusItems=createCdBonusReceipts(c,qty,shop,"",date,"購入済み",purchaseKey,e.id);
+  const bonusItems=createCdBonusReceipts(c,qty,shop,"",date,"購入済み",purchaseKey,e.id,(opts&&opts.shopStoreId)||null);
   if(opts.bonusItems) opts.bonusItems.push.apply(opts.bonusItems,bonusItems);
   else if(bonusItems.length)
     openBonusReceiptConfirm(bonusItems,"🎁 特典を受け取りましたか？",
@@ -4337,13 +4326,21 @@ function releaseCdCartMeta(eventId,partId){
   return state.releaseCdCartMeta[releaseCdCartKey(eventId,partId)]||{};
 }
 function readReleaseCdForm(eventId,groupIndex){
+  const e=evById(eventId);
+  const parts=e?eventParts(e):[];
+  const part=parts.length?parts[groupIndex]:null;
+  const meta=releaseCdCartMeta(eventId,part?part.id:null);
+  const sc=e?releaseShopScopeOf(e):null;
+  let shop=meta.shop!=null?meta.shop:(e?releaseCdShopGuess(e):"");
+  let shopStoreId=meta.shopStoreId||null;
+  if(sc&&sc.type==="store"){ shop=storeNameOf(sc.storeId); shopStoreId=sc.storeId; }
   return {cdId:Number(val("release-cd-product-"+eventId+"-"+groupIndex)),
     qty:Number(val("release-cd-qty-"+eventId+"-"+groupIndex))||0,
     price:Number(val("release-cd-price-"+eventId+"-"+groupIndex)),
     bundle:!!(document.getElementById("release-cd-bundle-"+eventId+"-"+groupIndex)||{}).checked,
     date:val("release-cd-date-"+eventId+"-"+groupIndex),
     fee:Math.max(0,Math.floor(Number(val("release-cd-fee-"+eventId+"-"+groupIndex))||0)),
-    shop:val("release-cd-shop-"+eventId+"-"+groupIndex)};
+    shop:shop,shopStoreId:shopStoreId};
 }
 function addReleaseCdCartItem(eventId,groupIndex){
   const e=state.events.find(x=>x.id===eventId);
@@ -4361,7 +4358,7 @@ function addReleaseCdCartItem(eventId,groupIndex){
   if(same) same.qty+=f.qty;
   else cart.push({cdId:f.cdId,qty:f.qty,price:f.price,bundle:f.bundle});
   state.releaseCdCartMeta=state.releaseCdCartMeta||{};
-  state.releaseCdCartMeta[key]={date:f.date,shop:f.shop,fee:f.fee};
+  state.releaseCdCartMeta[key]={date:f.date,shop:f.shop,shopStoreId:f.shopStoreId,fee:f.fee};
   state.releaseCdOpen=state.releaseCdOpen||{};
   state.releaseCdOpen[eventId]=true;
   state.releaseCdPart=state.releaseCdPart||{};
@@ -4408,6 +4405,7 @@ function startCdReservationEdit(eventId,partId){
   state.releaseCdCartMeta=state.releaseCdCartMeta||{};
   const existingFee=purchaseFeeRecord(rows[0].checkoutId);
   state.releaseCdCartMeta[key]={date:rows[0].date||e.date,shop:rows[0].shop||"",
+    shopStoreId:rows[0].shopStoreId||null,
     fee:existingFee?Number(existingFee.amount)||0:0};
   state.releaseCdFormReset=state.releaseCdFormReset||{};
   state.releaseCdFormReset[key]=true;
@@ -4494,6 +4492,7 @@ function submitReleaseCdPurchase(eventId,groupIndex){
   const f=readReleaseCdForm(eventId,groupIndex);
   const meta=releaseCdCartMeta(eventId,part?part.id:null);
   const date=meta.date||f.date, shop=meta.shop!=null?meta.shop:f.shop;
+  const shopStoreId=meta.shop!=null?(meta.shopStoreId||null):f.shopStoreId;
   /* 登録は追加済み品目だけを対象とし、入力中の内容は自動で含めない。
      商品を追加してから登録する。 */
   const cart=releaseCdCartItems(eventId,part?part.id:null);
@@ -4516,7 +4515,7 @@ function submitReleaseCdPurchase(eventId,groupIndex){
   const bonusItems=[];
   const recs=items.map(x=>registerReleaseCdPurchase(eventId,part?part.id:null,
     x.c.id,x.qty,x.price,date,shop,x.bundle,
-    {checkoutId:checkoutId,bonusItems:bonusItems})).filter(Boolean);
+    {checkoutId:checkoutId,bonusItems:bonusItems,shopStoreId:shopStoreId})).filter(Boolean);
   if(!recs.length){ toast("商品・枚数・単価を確認してください（対象商品だけ登録できます）"); return false; }
   const purchaseFee=meta.fee!=null?meta.fee:f.fee;
   if(Number(purchaseFee)>0)
@@ -4735,7 +4734,16 @@ function doDeleteReleaseCdPurchase(recordId){
       if(JSON.stringify(list)!==JSON.stringify(e.allowedStatuses))
         part.allowedStatuses=list.slice();
     });
-    e.releaseInfo={targetProduct:album,targetProductIds:[1,2],requiredQty:"",store:"",
+    /* 店舗マスタの定数はこの初期化より後で定義されるため、ここでは
+       名前を直接持ち、ID参照（shopScope）だけを正とする */
+    const shopScopeOf={11:[{type:"store",storeId:"limista-online"},"リミスタ"],
+      12:[{type:"chain",chainId:"gamers"},"ゲーマーズ"],
+      13:[{type:"store",storeId:"tower-shinjuku"},"タワーレコード新宿店"],
+      20:[{type:"store",storeId:"gamers-akihabara"},"AKIHABARAゲーマーズ本店"],
+      21:[{type:"chain",chainId:"animate"},"アニメイト"]};
+    e.releaseInfo={targetProduct:album,targetProductIds:[1,2],requiredQty:"",
+      store:shopScopeOf[id]?shopScopeOf[id][1] : "",
+      shopScope:shopScopeOf[id]?shopScopeOf[id][0] : null,
       entryMethod:model.entry,benefitMethod:model.benefit,
       prizes:JSON.parse(JSON.stringify(model.prizes||[])),deadline:"",
       note:id===13?"ミニライブは観覧フリー。当日15:00から整理券と特典券を配布し、その場の抽選でサイン会参加券か会場限定ブロマイドが当たる。"
@@ -6078,22 +6086,22 @@ function helpItems(){
      go:"transactions",goLabel:"交換・譲渡・買取・売却を開く"},
     {cat:"値段・CSV",title:"値段の仕組み",body:"<p><b>価格履歴</b>は商品マスタの期間ごとの価格で、購入は購入日の価格で集計されます。<b>手入力価格</b>は自分の購入だけ実支払額で固定されます。直接更新できない人は<b>値段修正リクエスト</b>を送り、管理者の承認で価格履歴へ反映されます。</p>",
      kw:"値段の仕組み 価格履歴 手入力価格 値段修正リクエスト ねだんのしくみ かかくりれき てにゅうりょくかかく ねだんしゅうせいりくえすと",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"価格履歴",body:"<p>商品マスタの期間ごとの価格です。購入は購入日の価格で集計され、履歴を追加・遡ると手入力でない購入は再集計されます。将来の変更日は、その日まで旧価格です。価格なしの商品には価格履歴がありません。</p>",
      kw:"価格履歴 値上げ 値下げ 消費税率改訂 かかくりれき ねあげ ねさげ しょうひぜいりつかいてい",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"手入力価格",body:"<p>購入登録で単価を変えた購入だけ、実際に払った金額で固定されます。価格履歴が変わっても再集計されず、「手入力」ピルで表示されます。</p>",
      kw:"手入力価格 手入力 単価 固定 てにゅうりょくかかく てにゅうりょく たんか こてい",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"値段更新",gate:"priceUpdate",body:"<p>変更後の金額・変更日・変更理由を価格履歴へ直接反映します。手入力でない購入は期間価格で再集計されます。</p>"+guide("priceUpdate"),
      kw:"値段更新 直接反映 ねだんこうしん ちょくせつはんえい",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"値段修正リクエスト",body:"<p>値段を直接更新できない人が送る申請です。管理者が承認すると価格履歴へ反映され、手入力でない購入が再集計されます。却下理由を入力した場合だけ申請者へ通知され、申請中は取下げできます。</p>",
      kw:"値段修正リクエスト 申請 承認 却下 取下げ ねだんしゅうせいりくえすと しんせい しょうにん きゃっか とりさげ",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"商品マスタCSV",gate:"productCsv",body:"<p>商品マスタ（グッズ・CD）を編集して取り込むと、まとめて更新・追加できます。商品IDが空欄の行は新規追加で、行を消しても削除されません。直接反映できない部分は申請・リクエストとして送られます。</p>"+guide("productCsv"),
      kw:"商品マスタcsv csv 商品マスタ 一括更新 一括追加 しょうひんますたしーえすぶい しーえすぶい しょうひんますた いっかつこうしん いっかつついか",
-     go:"priceUpdate",goLabel:"商品の値段を開く"},
+     go:"masterList",goLabel:"マスタ一覧を開く"},
     {cat:"値段・CSV",title:"自分のデータCSV",body:"<p>自分の参加・支出データ用です。</p>"+guide("ownCsv"),
      kw:"自分のデータcsv csv 自分のデータ エクスポート じぶんのでーたしーえすぶい しーえすぶい じぶんのでーた えくすぽーと",
      go:"csv",goLabel:"自分のデータCSVを開く"},
@@ -6179,6 +6187,11 @@ function helpGo(screen){
   if(screen==="releaseBulk"){ openReleaseBulk(); return; }
   if(screen==="apply"){ go("applyHub"); return; }
   if(screen==="history"){ openHistory(); return; }
+  /* 欲しいものリストはグッズ在庫画面の下部にあるため、開いてからその位置へ移動する */
+  if(screen==="wishlist"){ go("goods");
+    const el=document.getElementById("wishlist-section");
+    if(el&&typeof el.scrollIntoView==="function"){ try{ el.scrollIntoView(); }catch(_){} }
+    return; }
   go(screen);
 }
 function viewHelp(){
@@ -6966,7 +6979,11 @@ function viewNotificationDetail(){
     <div class="notif-body">${maskMoneyText(esc(n.body))}</div>
   </div>
   ${notificationStatusActionsHtml(ev,n)}
-  ${ev?`<button class="btn" onclick="openEvent(${ev.id})">🎤 イベント詳細を見る</button>`:""}`;
+  ${[
+    ev?`<button class="btn" onclick="openEvent(${ev.id})">🎤 イベント詳細を見る</button>`:"",
+    (n.cdWorkId&&cdWorkById(n.cdWorkId))?`<button class="btn" onclick="openCdWork(${n.cdWorkId})">💿 CD・発売情報を見る</button>`:"",
+    n.link==="applyHub"?`<button class="btn" onclick="go('applyHub')">📝 自分の申請を見る</button>`:""
+  ].filter(Boolean).join('<div style="height:10px"></div>')}`;
 }
 function readAll(){
   state.notifications.forEach(n=>n.unread=false);
@@ -8564,6 +8581,14 @@ function ticketTypeRowHtml(t){
   return `<div class="kv"><span>${esc(t.name)}</span><span style="white-space:nowrap">${price}</span>`
     +`<span style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px">${kindPill}${bonus}</span></div>`;
 }
+function storeBonusRowHtml(b){
+  return `<div style="padding:7px 0;border-bottom:1px dashed var(--line)">`
+    +`<div class="muted">${esc(b.store)}</div>`
+    +`<div>${maskMoneyText(esc(b.bonus))}</div>`
+    +storeBonusGoodsHtml(b)
+    +(b.note?`<div class="muted small">${maskMoneyText(esc(b.note))}</div>`:"")
+    +`</div>`;
+}
 function storeBonusGoodsHtml(b){
   const goods=bonusItemNames(b);
   if(!goods.length) return "";
@@ -8997,13 +9022,68 @@ function bonusPendingCdHtml(c){
     &&r.cdId===c.id&&(bonusReceiptPendingQty(r)>0||r.status==="received"));
   return receipts.length?bonusGroupsHtml(receipts):"";
 }
+/* 店舗マスタ（チェーン→店舗の2階層。購入先は自由入力を廃止し
+   このマスタから選択する。店舗特典のあるチェーンだけを登録する。
+   2026-12-25決定） */
+const STORE_CHAINS=[
+  {id:"animate",name:"アニメイト"},
+  {id:"gamers",name:"ゲーマーズ"},
+  {id:"tower",name:"タワーレコード"},
+  {id:"limista",name:"リミスタ"},
+  {id:"amazon",name:"Amazon"},
+  {id:"columbia",name:"コロムビアミュージックショップ"}];
+const STORES=[
+  {id:"animate-ikebukuro",chainId:"animate",name:"アニメイト池袋本店"},
+  {id:"animate-akihabara",chainId:"animate",name:"アニメイト秋葉原店"},
+  {id:"gamers-akihabara",chainId:"gamers",name:"AKIHABARAゲーマーズ本店"},
+  {id:"gamers-namba",chainId:"gamers",name:"ゲーマーズなんば店"},
+  {id:"tower-shinjuku",chainId:"tower",name:"タワーレコード新宿店"},
+  {id:"tower-shibuya",chainId:"tower",name:"タワーレコード渋谷店"},
+  {id:"limista-online",chainId:"limista",name:"リミスタ"},
+  {id:"amazon-jp",chainId:"amazon",name:"Amazon.co.jp"},
+  {id:"columbia-shop",chainId:"columbia",name:"コロムビアミュージックショップ"}];
+/* 店舗マスタのリビジョン（適用期間つき履歴）。キーは "chain:<id>" / "store:<id>" */
+const STORE_REVS={};
+STORE_CHAINS.forEach(c=>{ STORE_REVS["chain:"+c.id]=[{rev:1,name:c.name,from:"2025-01-01",to:null}]; });
+STORES.forEach(s=>{ STORE_REVS["store:"+s.id]=[{rev:1,name:s.name,from:"2025-01-01",to:null}]; });
+STORE_REVS["store:gamers-namba"]=[{rev:1,name:"ゲーマーズなんば",from:"2025-04-01",to:"2026-08-31"},{rev:2,name:"ゲーマーズなんば店",from:"2026-09-01",to:null}];
+function revsOf(kind,id){ return STORE_REVS[kind+":"+id]||[]; }
+function openRevOf(kind,id){ return revsOf(kind,id).find(r=>!r.to)||null; }
+function currentRevOf(kind,id){ const rs=revsOf(kind,id); return rs.length?rs[rs.length-1]:null; }
+function revNameAt(kind,id,dateStr){ const rs=revsOf(kind,id); if(!rs.length) return ""; const d=String(dateStr||""); const hit=rs.find(r=>(!r.from||r.from<=d)&&(!r.to||d<=r.to)); return (hit||currentRevOf(kind,id)).name; }
+function chainOpen(id){ return !!openRevOf("chain",id); }
+function storeOpen(id){ const s=storeById(id); return !!openRevOf("store",id)&&!!s&&chainOpen(s.chainId); }
+function storeToday(){ return sampleToday(); }
+function storeChainById(id){ return STORE_CHAINS.find(c=>c.id===id)||null; }
+function storeById(id){ return STORES.find(s=>s.id===id)||null; }
+function storeNameOf(id){ const s=storeById(id); if(!s) return ""; const r=openRevOf("store",id)||currentRevOf("store",id); return r?r.name:s.name; }
+function chainNameOf(id){ const c=storeChainById(id); if(!c) return ""; const r=openRevOf("chain",id)||currentRevOf("chain",id); return r?r.name:c.name; }
+function chainIdOfStore(id){ const s=storeById(id); return s?s.chainId:null; }
+/* リリースイベントの購入先の範囲（参加条件の一部）。
+   {type:"store",storeId} 開催店舗のみ／{type:"chain",chainId} チェーン限定。
+   無い・"any" は制限なしとして null を返す */
+function releaseShopScopeOf(e){
+  if(!e||e.eventType!=="リリースイベント") return null;
+  const r=releaseInfoOf(e); const sc=r&&r.shopScope;
+  if(!sc||!sc.type||sc.type==="any") return null;
+  return sc;
+}
+
 /* CD購入先・特典名から店舗別特典を対応付ける。
    店舗名は「アニメイト／ゲーマーズ」のような複合表記や「タワーレコード等」
    「ゲーマーズ（早期予約）」のような注記付きにも対応する。 */
 function normalizeShopName(s){
   return String(s||"").toLowerCase().replace(/[\s　]/g,"");
 }
-function storeBonusMatches(b,shop,bonusText){
+function storeBonusMatches(b,shop,bonusText,shopStoreId){
+  /* 購入先が店舗マスタの店舗で、特典側にID参照がある場合はIDで判定する。
+     「その他」テキストの購入と、ID参照のない特典だけ従来の文字列照合 */
+  const hasIds=!!((b.storeIds||[]).length||(b.chainIds||[]).length);
+  if(shopStoreId&&hasIds){
+    if((b.storeIds||[]).includes(shopStoreId)) return true;
+    const ch=chainIdOfStore(shopStoreId);
+    return !!ch&&(b.chainIds||[]).includes(ch);
+  }
   const shopNorm=normalizeShopName(shop);
   if(shopNorm){
     const tokens=String(b.store||"").split(/[／/・、]/)
@@ -9019,9 +9099,9 @@ function storeBonusMatches(b,shop,bonusText){
   }
   return false;
 }
-function matchingStoreBonuses(c,shop,bonusText){
+function matchingStoreBonuses(c,shop,bonusText,shopStoreId){
   return (c.storeBonuses||[]).filter(b=>bonusGoodsIdsOf(b).length
-    &&storeBonusMatches(b,shop,bonusText));
+    &&storeBonusMatches(b,shop,bonusText,shopStoreId));
 }
 /* グッズ付き限定セットは別形態ではない。CDは元の形態として数え、
    付属グッズ代（例：アクリルスタンド1,100円）はグッズ代として分けて集計し、
@@ -9059,10 +9139,10 @@ function registerCdBundleGoods(c,qty,scope,eventId,date,purchaseKey,countMonth,o
   else recordExpense(null,"グッズ（イベント外）",label,amt,date,meta);
   return amt;
 }
-function createCdBonusReceipts(c,qty,shop,bonusText,date,status,purchaseKey,eventId){
+function createCdBonusReceipts(c,qty,shop,bonusText,date,status,purchaseKey,eventId,shopStoreId){
   const receiptStatus=status==="予約中"?"reserved":"pending";
   const items=[];
-  matchingStoreBonuses(c,shop,bonusText).forEach(b=>{
+  matchingStoreBonuses(c,shop,bonusText,shopStoreId).forEach(b=>{
     bonusGoodsIdsOf(b).forEach(goodsId=>{
       const g=bonusGoodsById(goodsId);
       items.push(upsertBonusReceipt({
@@ -13957,6 +14037,12 @@ function viewPriorityModal(){
     : state.bonusEdit ? viewBonusEditModal()
     : state.releaseResultDraft ? viewReleaseResultModal()
     : state.lotteryDraft ? viewLotteryModal()
+    : state.storePicker ? viewStorePickerModal()
+    : state.storeRevHistory ? viewStoreRevHistoryModal()
+    : state.storeForm ? viewStoreFormModal()
+    : state.priceHistoryKey ? viewPriceHistoryModal()
+    : state.priceEntryForm ? viewPriceEntryFormModal()
+    : state.pricePickOpen ? viewPricePickModal()
     : state.expenseCdPicker ? viewExpenseCdPickerModal()
     : state.merchLinkPicker ? viewMerchLinkPickerModal()
     : state.merchPicker ? viewMerchPickerModal()
@@ -14347,13 +14433,7 @@ function viewParticipation(){
   const regOpen=state.participationRegisteredOpen;
   return backBtnHtml('home','ホームへ')+`
   <h2 class="page">🙋 イベント参加登録</h2>
-  <div class="card">
-    <p class="muted small" style="margin:0">
-    チケット代は参加登録で集計されます。</p>
-    <div style="height:10px"></div>
-    <button class="btn sub small-btn" onclick="openExpense(null)">💰 支出登録を開く</button>
-  </div>
-  ${listSearchHtml("participation","🔍 イベント名・会場・開催日で検索",
+  ${listSearchHtml("participation","🔍 イベント名・会場・開催日・申込名で検索",
     listChipsHtml("participation",["すべて","現地","現地+配信","配信のみ"],"filter","参加形態で絞り込み"))}
   <h3 class="sec">＋ 新しく参加登録する（開催日順）</h3>
   <div id="list-body-participation">${participationListHtml()}</div>
@@ -16025,7 +16105,7 @@ function listFilterDefs(key){
       {type:"toggle",field:"showCancelled",label:"キャンセル・落選したイベントも表示する",
        note:"参加ステータスで「キャンセル」を選んだ場合も表示されます"}]};
     case "participation": return {title:"イベントの絞り込み",fields:[
-      search("🔍 イベント名・会場・開催日で検索"),
+      search("🔍 イベント名・会場・開催日・申込名で検索"),
       /* 参加登録画面では参加ステータスで絞り込まない */
       multi("eventTypes","イベント種別（複数選択可、下の登録済みにも効きます）",eventTypes),
       multi("formats","参加形態（複数選択可、下の登録済みにも効きます）",formats),
@@ -16128,7 +16208,7 @@ function listFilterDefs(key){
       search("🔍 商品・相手・店舗・日付で検索"),
       multi("kinds","種類（複数選択可）",["購入","取引","返金"]),
       dateRange("日付")]};
-    case "transactions": return {title:"交換・譲渡の絞り込み",fields:[
+    case "transactions": return {title:"交換・譲渡・買取・売却の絞り込み",fields:[
       search("🔍 相手・出すもの・受け取るもので検索"),
       multi("statuses","状態（複数選択可）",["約束","完了","キャンセル"])]};
     case "csvPreview": return {title:"取り込みプレビューの絞り込み",fields:[
@@ -16789,7 +16869,7 @@ function pickerDetailCdHtml(editionId){
   <div class="card">${(w.tracks&&w.tracks.length)?w.tracks.map((t,i)=>
     `<div class="track"><span class="muted bold">${i+1}.</span><span>${esc(t)}</span></div>`).join("")
     :'<div class="muted">登録なし</div>'}</div>
-  ${(w.storeBonuses&&w.storeBonuses.length)?`<h3 class="sec">🏬 店舗別特典</h3><div class="card">${w.storeBonuses.map(b=>`<div class="kv"><span class="muted">${esc(b.store)}</span><span style="text-align:right">${maskMoneyText(esc(b.bonus))}${storeBonusGoodsHtml(b)}${b.note?`<br><span class="muted small">${maskMoneyText(esc(b.note))}</span>`:""}</span></div>`).join("")}</div>`:""}
+  ${(w.storeBonuses&&w.storeBonuses.length)?`<h3 class="sec">🏬 店舗別特典</h3><div class="card">${w.storeBonuses.map(storeBonusRowHtml).join("")}</div>`:""}
   ${pickerDetailPriceHtml("cd",c.id)}`;
 }
 /* グッズ詳細の表示専用版（所持数増減・状態保存・欲しいもの等の操作は置かない） */
@@ -17043,12 +17123,12 @@ function viewGoods(){
   <p class="muted small" id="goods-summary" style="margin:0 0 10px">${esc(goodsSummaryText())}</p>
   ${luckyBagHoldingsHtml()}
   <div id="list-body-goods">${goodsListHtml()}</div>
-  <h3 class="sec">⭐ 欲しいものリスト</h3>
+  <h3 class="sec" id="wishlist-section">⭐ 欲しいものリスト</h3>
   ${listSearchHtml("wishlist","🔍 欲しいもの名・メモで検索")}
   <div id="list-body-wishlist">${wishlistListHtml()}</div>
   <button class="btn" onclick="openExpense(null,'goods')">＋ グッズを登録する</button>
   <div style="height:10px"></div>
-  <button class="btn sub" onclick="go('transactions')">🔄 交換・譲渡を記録する</button>`;
+  <button class="btn sub" onclick="go('transactions')">🔄 交換・譲渡・買取・売却を記録する</button>`;
 }
 /* 未開封の福袋：開封すると中身の登録画面（福袋モード）を開く */
 function luckyBagHoldingsHtml(){
@@ -17082,17 +17162,13 @@ function cdWorkCard(w){
   const eds=w.editions||[];
   const owned=eds.reduce((a,c)=>a+(c.owned||0),0);
   const reserved=eds.reduce((a,c)=>a+(c.reserved||0),0);
-  const prices=eds.map(c=>c.price);
-  const priceLabel=prices.length
-    ? (Math.min(...prices)===Math.max(...prices)?yen(prices[0])
-       :yen(Math.min(...prices))+"〜"+yen(Math.max(...prices))) : "";
   return `<div class="card tap" role="button" tabindex="0" onclick="openCdWork(${w.id})"><div class="row">
     <div class="thumb" style="background:${w.color}">${w.emoji}</div>
     <div class="grow">
       <div class="bold">${esc(w.title)}</div>
       <div style="margin:4px 0"><span class="pill violet">${esc(w.type)}</span><span class="pill">${eds.length}形態</span>${eds.some(c=>c.isSet)?'<span class="pill amber">🎁 限定セットあり</span>':""}${realDataPills(w)}<span class="pill ${w.release>sampleToday()&&furageDate(w.release)>sampleToday()?"amber":"mint"}">${w.release<=sampleToday()?"💿 発売済み":furageDate(w.release)<=sampleToday()?"💿 フラゲ日・購入可":"🔜 発売予定"}</span></div>
       <div class="muted small">${eds.map(c=>esc(c.edition)+" "+yen(c.price)).join("／")}</div>
-      <div class="muted">発売日：${fmtFull(w.release)}${furageDate(w.release)?"／フラゲ日："+fmtFull(furageDate(w.release)):""}${priceLabel?" ／ "+priceLabel:""}</div>
+      <div class="muted">発売日：${fmtFull(w.release)}${furageDate(w.release)?"／フラゲ日："+fmtFull(furageDate(w.release)):""}</div>
       <div class="muted">予約期間：${esc(w.preorder||"要確認")}</div>
       ${releaseEventsForWork(w.id).length?`<div class="muted small">💿 この商品のリリースイベント ${releaseEventsForWork(w.id).length}件</div>`:""}
       <div class="small" style="margin-top:4px">
@@ -17265,7 +17341,7 @@ function viewCdDetail(){
   <div class="card">${(w.tracks&&w.tracks.length)?w.tracks.map((t,i)=>
     `<div class="track"><span class="muted bold">${i+1}.</span><span>${esc(t)}</span></div>`).join("")
     :'<div class="muted">登録なし</div>'}</div>
-  ${(w.storeBonuses&&w.storeBonuses.length)?`<h3 class="sec">🏬 店舗別特典</h3><div class="card">${w.storeBonuses.map(b=>`<div class="kv"><span class="muted">${esc(b.store)}</span><span style="text-align:right">${maskMoneyText(esc(b.bonus))}${storeBonusGoodsHtml(b)}${b.note?`<br><span class="muted small">${maskMoneyText(esc(b.note))}</span>`:""}</span></div>`).join("")}</div>`:""}
+  ${(w.storeBonuses&&w.storeBonuses.length)?`<h3 class="sec">🏬 店舗別特典</h3><div class="card">${w.storeBonuses.map(storeBonusRowHtml).join("")}</div>`:""}
   ${priceHistoryHtml("cd",c.id)}
   ${bonusPendingCdHtml(c)}
   ${cdReservationsHtml(c)}
@@ -17359,7 +17435,7 @@ function correctionFieldMap(d){
       return c?targetProductLabel(c):"";}).filter(Boolean).join("／"));
   add("ap-release-target","対象商品の補足",r.targetProduct);
   add("ap-release-required","必要枚数・条件",r.requiredQty);
-  add("ap-release-store","購入店舗等",r.store);
+  add("ap-release-store","購入先の範囲",r.shopScope?releaseScopeText(r):(r.store||""),r.store||"");
   add("ap-release-entry","参加の決まり方",r.entryMethod);
   add("ap-release-benefit","特典の決まり方",r.benefitMethod);
   add("ap-release-prizes","景品",releasePrizesText(r.prizes),
@@ -17934,8 +18010,12 @@ function setCorrectionDraftField(d,id,value,src){
   if(id==="ap-has-merch"){ d.hasMerch=value==="true"; return; }
   if(id==="ap-release-works"){ d.releaseWorkIds=JSON.parse(JSON.stringify(src.releaseWorkIds||[])); return; }
   if(id==="ap-check-items"){ d.checkItems=JSON.parse(JSON.stringify(src.checkItems||[])); return; }
+  if(id==="ap-release-store"){
+    d.releaseInfo=normalizeReleaseInfo(d.releaseInfo||{});
+    d.releaseInfo.shopScope=JSON.parse(JSON.stringify((src.releaseInfo||{}).shopScope||null));
+    d.releaseInfo.store=(src.releaseInfo||{}).store||""; return; }
   const rel={"ap-release-target":"targetProduct","ap-release-required":"requiredQty",
-    "ap-release-store":"store","ap-release-entry":"entryMethod",
+    "ap-release-entry":"entryMethod",
     "ap-release-benefit":"benefitMethod",
     "ap-release-deadline":"deadline","ap-release-note":"note"};
   d.releaseInfo=normalizeReleaseInfo(d.releaseInfo||{});
@@ -18774,7 +18854,7 @@ function saveEventEdit(){
 
 /* ===== 管理者（メニューで分けた構成） ===== */
 function adminBackHtml(){
-  return hasAnyAdminFeature()?backBtnHtml('admin','管理者メニューへ'):"";
+  return hasAnyAdminFeature()?backBtnHtml('admin','管理者画面へ'):"";
 }
 function adminBadgeHtml(){
   /* 依頼件数の合計だけを表示する（内訳は出さない）。
@@ -18794,6 +18874,331 @@ function adminMenuItem(icon,title,desc,onclick,badge){
     <span style="font-size:22px">${icon}</span>
     <span class="grow"><span class="bold">${title}</span></span>
     ${badge||""}<span class="arr">›</span></button>`;
+}
+
+function adminStoreListHtml(){
+  const q=normalizeShopName(state.adminStoreQuery||"");
+  const list=STORES.filter(s=>!q||normalizeShopName(storeNameOf(s.id)).includes(q)||normalizeShopName(chainNameOf(s.chainId)).includes(q));
+  if(!list.length) return '<p class="muted small">該当する店舗がありません。</p>';
+  return list.map(s=>{ const open=storeOpen(s.id); return `<div class="card">
+    <div class="bold">${esc(storeNameOf(s.id))} ${open?"":'<span class="pill gray">終了</span>'}</div>
+    <div class="muted small">${esc(chainNameOf(s.chainId))}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn sub small-btn" onclick="openStoreRevHistory('store','${s.id}')">履歴</button>
+      ${open?`<button type="button" class="btn sub small-btn" onclick="openStoreForm('renameStore','store','${s.id}')">改名</button>
+      <button type="button" class="btn sub small-btn" onclick="closeStoreRev('store','${s.id}')">終了</button>`:""}
+    </div></div>`; }).join("");
+}
+function refreshAdminStoreList(){ const el=document.getElementById("admin-store-list"); if(el) el.innerHTML=adminStoreListHtml(); }
+function adminChainListHtml(){
+  return STORE_CHAINS.map(c=>{ const open=chainOpen(c.id); const n=STORES.filter(s=>s.chainId===c.id).length; return `<div class="card">
+    <div class="bold">${esc(chainNameOf(c.id))} ${open?"":'<span class="pill gray">終了</span>'}</div>
+    <div class="muted small">${n}店舗</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn sub small-btn" onclick="openStoreRevHistory('chain','${c.id}')">履歴</button>
+      ${open?`<button type="button" class="btn sub small-btn" onclick="openStoreForm('renameChain','chain','${c.id}')">改名</button>
+      <button type="button" class="btn sub small-btn" onclick="closeStoreRev('chain','${c.id}')">終了</button>`:""}
+    </div></div>`; }).join("");
+}
+/* ===== マスタ一覧（商品価格・店舗・チェーンを切り替える統合画面） ===== */
+function masterTypesAvailable(){
+  const types=[{id:"price",label:"商品価格"}];
+  if(canAdminFeature("masterEdit")){ types.push({id:"store",label:"店舗"},{id:"chain",label:"チェーン"}); }
+  return types;
+}
+function viewMasterList(){
+  const types=masterTypesAvailable();
+  if(!types.some(t=>t.id===state.masterType)) state.masterType=types[0].id;
+  const type=state.masterType;
+  const canDirect=canAdminFeature("priceUpdate");
+  const addLabel=type==="price"?"＋ 価格を登録":type==="store"?"＋ 店舗を登録":"＋ チェーンを登録";
+  return `<div class="row" style="align-items:flex-start">
+    <h2 class="page grow">🗂️ マスタ一覧</h2>
+    <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
+      <button type="button" class="btn sub small-btn" onclick="masterCsvDownload()">CSVダウンロード</button>
+      <button type="button" class="btn sub small-btn" onclick="masterCsvUpload()">CSVアップロード</button>
+      <button type="button" class="btn small-btn" onclick="masterAdd()">${addLabel}</button>
+    </div></div>
+  <input type="file" id="master-csv-file" accept=".csv,text/csv" style="display:none" onchange="onMasterCsvFile(this)">
+  <label class="field">マスタの種類</label>
+  <select onchange="state.masterType=this.value;render()" aria-label="マスタの種類">
+    ${types.map(t=>`<option value="${t.id}" ${type===t.id?"selected":""}>${t.label}</option>`).join("")}
+  </select>
+  <div style="height:10px"></div>
+  ${type==="price"?masterPriceSectionHtml(canDirect):type==="store"?`
+  <input type="search" placeholder="🔍 店舗名・チェーン名で検索" value="${esc(state.adminStoreQuery||"")}"
+    oninput="state.adminStoreQuery=this.value;refreshAdminStoreList()" aria-label="店舗を検索" style="margin-bottom:10px">
+  <div id="admin-store-list">${adminStoreListHtml()}</div>`:`
+  <div>${adminChainListHtml()}</div>`}`;
+}
+function masterPriceSectionHtml(canDirect){
+  return `<input type="search" placeholder="🔍 商品名・カテゴリで検索" value="${esc(state.masterQuery||"")}"
+    oninput="state.masterQuery=this.value;refreshMasterPriceList()" aria-label="商品を検索" style="margin-bottom:10px">
+  <div id="master-price-list">${masterPriceListHtml()}</div>
+  ${canDirect?"":myPriceRequestsAllHtml()}
+  ${canUseProductCsv()?productCsvCardHtml():""}`;
+}
+function masterPriceListHtml(){
+  const q=(state.masterQuery||"").trim();
+  const items=priceProductsAll().filter(p=>!q||(p.search||"").includes(q)||(p.name||"").includes(q));
+  if(!items.length) return '<p class="muted small">該当する商品がありません。</p>';
+  return items.map(p=>`<button type="button" class="goods-group-select-btn" style="margin-bottom:8px" onclick="openMasterPrice('${p.key}')">
+    <span style="font-size:20px">${p.emoji||"🏷️"}</span>
+    <span class="grow"><span class="bold">${esc(p.name)}</span>
+    <span class="muted small" style="display:block">${esc(p.typeLabel)} ／ ${esc(p.cat)}</span></span>
+    <span class="bold">${p.hasPrice?"¥"+Number(p.price).toLocaleString():'<span class="pill gray">価格なし</span>'}</span>
+    <span style="color:var(--muted)">›</span></button>`).join("");
+}
+function refreshMasterPriceList(){ const el=document.getElementById("master-price-list"); if(el) el.innerHTML=masterPriceListHtml(); }
+function openMasterPrice(key){
+  const e=priceProductEntry(key); if(!e) return;
+  if(!canAdminFeature("priceUpdate")){
+    if(!e.hasPrice){ toast("価格なしのため、値段修正の対象外です"); return; }
+    openPriceUpdateForProduct(e.kind,e.id); return;
+  }
+  if(!e.hasPrice){ openPriceEntryForm(key,"add"); return; }
+  state.priceHistoryKey=key; renderModal();
+}
+function viewPriceHistoryModal(){
+  const key=state.priceHistoryKey; if(!key) return "";
+  const e=priceProductEntry(key); if(!e) return "";
+  const hist=priceHistoryOf(e.product);
+  return `<div class="modal-overlay" onclick="if(event.target===this){state.priceHistoryKey=null;renderModal()}">
+   <div class="modal" role="dialog" aria-label="価格履歴">
+    <div class="modal-scroll">
+     <div class="row"><h3 class="grow" style="margin:0">🏷️ ${esc(e.name)}</h3>
+      <button type="button" class="drawer-close" onclick="state.priceHistoryKey=null;renderModal()" aria-label="閉じる">✕</button></div>
+     <p class="muted small">現在の価格：¥${Number(currentMasterPrice(e.product)).toLocaleString()}</p>
+     ${[...hist].reverse().map((h)=>{ const idx=hist.indexOf(h); return `<div class="card">
+       <div class="row"><span class="bold grow">¥${Number(h.price).toLocaleString()}</span></div>
+       <div class="muted small">${h.effectiveFrom?("変更日 "+esc(h.effectiveFrom)):"初期価格"} ／ ${esc(h.reason||"")}</div>
+       <div style="margin-top:8px"><button type="button" class="btn sub small-btn" onclick="openPriceEntryForm('${key}','correct',${idx})">この履歴を修正</button></div>
+     </div>`; }).join("")}
+    </div>
+    <div class="modal-foot">
+     <button type="button" class="btn sub" onclick="state.priceHistoryKey=null;renderModal()">閉じる</button>
+     <button type="button" class="btn" onclick="openPriceEntryForm('${key}','add')">価格を変更</button>
+    </div></div></div>`;
+}
+function openPriceEntryForm(key,mode,sortedIdx){
+  const e=priceProductEntry(key); if(!e) return;
+  const hist=priceHistoryOf(e.product);
+  const entry=mode==="correct"?hist[sortedIdx]:null;
+  state.priceEntryForm={key:key,mode:mode,entry:entry||null,
+    price:entry?String(entry.price):"",
+    date:entry?(entry.effectiveFrom||sampleToday()):sampleToday(),
+    reason:entry?(entry.reason||"その他"):"値上げ"};
+  state.priceHistoryKey=null; state.pricePickOpen=false; renderModal();
+}
+function viewPriceEntryFormModal(){
+  const f=state.priceEntryForm; if(!f) return "";
+  const e=priceProductEntry(f.key);
+  const reasons=PRICE_CHANGE_REASONS.includes(f.reason)?PRICE_CHANGE_REASONS:[f.reason,...PRICE_CHANGE_REASONS];
+  return `<div class="modal-overlay" onclick="if(event.target===this){state.priceEntryForm=null;renderModal()}">
+   <div class="modal" role="dialog" aria-label="価格の入力">
+    <div class="modal-scroll">
+     <div class="row"><h3 class="grow" style="margin:0">${f.mode==="add"?"🏷️ 価格を変更":"🏷️ 価格履歴を修正"}</h3>
+      <button type="button" class="drawer-close" onclick="state.priceEntryForm=null;renderModal()" aria-label="閉じる">✕</button></div>
+     <p class="muted small">${esc(e?e.name:"")}</p>
+     ${f.mode==="correct"?'<p class="muted small">誤りの訂正用です。新しい履歴は作らず、この履歴のまま修正します。</p>':""}
+     <label class="field">金額（税込）</label>
+     <input type="number" id="pef-price" min="0" step="1" value="${esc(f.price)}">
+     <label class="field">変更日</label>
+     <input type="date" id="pef-date" value="${esc(f.date)}">
+     <label class="field">変更理由</label>
+     <select id="pef-reason">${reasons.map(r=>`<option value="${esc(r)}" ${r===f.reason?"selected":""}>${esc(r)}</option>`).join("")}</select>
+    </div>
+    <div class="modal-foot">
+     <button type="button" class="btn sub" onclick="state.priceEntryForm=null;renderModal()">キャンセル</button>
+     <button type="button" class="btn" onclick="submitPriceEntryForm()">保存</button>
+    </div></div></div>`;
+}
+function submitPriceEntryForm(){
+  const f=state.priceEntryForm; if(!f) return;
+  const e=priceProductEntry(f.key); if(!e){ state.priceEntryForm=null; renderModal(); return; }
+  const price=Number(document.getElementById("pef-price")?.value);
+  const date=document.getElementById("pef-date")?.value||"";
+  const reason=document.getElementById("pef-reason")?.value||"その他";
+  if(!Number.isFinite(price)||price<0||String(price).trim()===""){ toast("金額を入力してください"); return; }
+  if(!date){ toast("変更日を入力してください"); return; }
+  const prod=e.product;
+  priceHistoryOf(prod);
+  if(f.mode==="add"){
+    if(prod.priceHistory.some(h=>h.effectiveFrom===date)){ toast("同じ変更日の履歴があります"); return; }
+    const at=priceAtDate(prod,date);
+    if(at!=null&&at===price){ toast("その日付で適用される価格と同じ金額です"); return; }
+    prod.priceHistory.push({effectiveFrom:date,price:price,reason:reason});
+  } else {
+    if(prod.priceHistory.some(h=>h!==f.entry&&h.effectiveFrom===date)){ toast("同じ変更日の履歴があります"); return; }
+    f.entry.price=price; f.entry.effectiveFrom=date; f.entry.reason=reason;
+  }
+  syncMasterPrice(prod);
+  state.priceEntryForm=null; render(); toast("保存しました");
+}
+function viewPricePickModal(){
+  const items=priceProductsAll().filter(p=>!p.hasPrice);
+  return `<div class="modal-overlay" onclick="if(event.target===this){state.pricePickOpen=false;renderModal()}">
+   <div class="modal" role="dialog" aria-label="価格を登録する商品">
+    <div class="modal-scroll">
+     <div class="row"><h3 class="grow" style="margin:0">🏷️ 価格を登録する商品</h3>
+      <button type="button" class="drawer-close" onclick="state.pricePickOpen=false;renderModal()" aria-label="閉じる">✕</button></div>
+     ${items.length?items.map(p=>`<button type="button" class="goods-group-select-btn" style="margin-bottom:8px" onclick="openPriceEntryForm('${p.key}','add')">
+       <span style="font-size:20px">${p.emoji||"🏷️"}</span>
+       <span class="grow"><span class="bold">${esc(p.name)}</span>
+       <span class="muted small" style="display:block">${esc(p.typeLabel)} ／ ${esc(p.cat)}</span></span>
+       <span style="color:var(--muted)">›</span></button>`).join(""):'<p class="muted small">価格なしの商品はありません。</p>'}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn sub" onclick="state.pricePickOpen=false;renderModal()">キャンセル</button></div>
+   </div></div>`;
+}
+function masterAdd(){
+  const type=state.masterType||"price";
+  if(type==="store") return openStoreForm("addStore");
+  if(type==="chain") return openStoreForm("addChain");
+  state.pricePickOpen=true; renderModal();
+}
+function buildStoresCsvText(){
+  const rows=["店舗ID,店舗名,チェーンID,チェーン名,リビジョン,適用開始日,適用終了日"];
+  STORES.forEach(s=>{ revsOf("store",s.id).forEach(r=>{ rows.push([s.id,r.name,s.chainId,chainNameOf(s.chainId),r.rev,r.from||"",r.to||""].map(csvEscapeCell).join(",")); }); });
+  return rows.join("\n")+"\n";
+}
+function buildChainsCsvText(){
+  const rows=["チェーンID,チェーン名,リビジョン,適用開始日,適用終了日"];
+  STORE_CHAINS.forEach(c=>{ revsOf("chain",c.id).forEach(r=>{ rows.push([c.id,r.name,r.rev,r.from||"",r.to||""].map(csvEscapeCell).join(",")); }); });
+  return rows.join("\n")+"\n";
+}
+function masterCsvDownload(){
+  const type=state.masterType||"price";
+  if(type==="price"){ exportProductsCsv("all"); return; }
+  const ok=downloadTextFile(type==="store"?"stores.csv":"chains.csv", type==="store"?buildStoresCsvText():buildChainsCsvText());
+  toast(ok?"CSVをダウンロードしました":"ダウンロードできませんでした");
+}
+function masterCsvUpload(){
+  const type=state.masterType||"price";
+  if(type==="price"){ const el=document.getElementById("product-csv-file"); if(el){ el.click(); return; } toast("下の商品マスタCSVの欄から取り込んでください"); return; }
+  const el=document.getElementById("master-csv-file"); if(el) el.click();
+}
+function parseCsvLines(text){
+  return String(text||"").split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(",").map(c=>c.trim().replace(/^"|"$/g,"")));
+}
+function applyStoresCsv(text){
+  const lines=parseCsvLines(text); let n=0;
+  lines.forEach((cols,i)=>{
+    if(i===0&&cols[0]==="店舗ID") return;
+    const id=cols[0], name=cols[1], chainId=cols[2];
+    if(!id||!name) return;
+    const s=storeById(id);
+    if(s){ if(storeNameOf(id)!==name){ const cur=openRevOf("store",id); if(cur){ cur.to=sampleToday(); revsOf("store",id).push({rev:cur.rev+1,name:name,from:sampleToday(),to:null}); syncRevBaseName("store",id); n++; } } }
+    else if(chainId&&storeChainById(chainId)){ STORES.push({id:id,chainId:chainId,name:name}); STORE_REVS["store:"+id]=[{rev:1,name:name,from:sampleToday(),to:null}]; n++; }
+  });
+  return n;
+}
+function applyChainsCsv(text){
+  const lines=parseCsvLines(text); let n=0;
+  lines.forEach((cols,i)=>{
+    if(i===0&&cols[0]==="チェーンID") return;
+    const id=cols[0], name=cols[1];
+    if(!id||!name) return;
+    const c=storeChainById(id);
+    if(c){ if(chainNameOf(id)!==name){ const cur=openRevOf("chain",id); if(cur){ cur.to=sampleToday(); revsOf("chain",id).push({rev:cur.rev+1,name:name,from:sampleToday(),to:null}); syncRevBaseName("chain",id); n++; } } }
+    else { STORE_CHAINS.push({id:id,name:name}); STORE_REVS["chain:"+id]=[{rev:1,name:name,from:sampleToday(),to:null}]; n++; }
+  });
+  return n;
+}
+function onMasterCsvFile(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const type=state.masterType||"price";
+    const n=type==="store"?applyStoresCsv(String(reader.result||"")):applyChainsCsv(String(reader.result||""));
+    input.value=""; render();
+    toast(n>0?n+"件を反映しました":"反映できる行がありませんでした");
+  };
+  reader.readAsText(file);
+}
+function openStoreForm(mode,kind,id,rev){
+  const f={mode:mode,kind:kind||(mode==="addChain"?"chain":"store"),id:id||null,rev:rev||null,name:"",chainId:STORE_CHAINS.length?STORE_CHAINS[0].id:null};
+  if(mode==="renameStore") f.name=storeNameOf(id);
+  else if(mode==="renameChain") f.name=chainNameOf(id);
+  else if(mode==="correctRev"){ const r=revsOf(f.kind,id).find(x=>x.rev===rev); f.name=r?r.name:""; }
+  state.storeForm=f; state.storeRevHistory=null; renderModal();
+}
+function viewStoreFormModal(){
+  const f=state.storeForm; if(!f) return "";
+  const titles={addStore:"🏬 店舗を登録",addChain:"チェーンを登録",renameStore:"店舗名を変更",renameChain:"チェーン名を変更",correctRev:"リビジョン"+f.rev+"の名前を修正"};
+  return `<div class="modal-overlay" onclick="if(event.target===this){state.storeForm=null;renderModal()}">
+   <div class="modal" role="dialog" aria-label="${esc(titles[f.mode]||"")}">
+    <div class="modal-scroll">
+     <div class="row"><h3 class="grow" style="margin:0">${titles[f.mode]||""}</h3>
+      <button type="button" class="drawer-close" onclick="state.storeForm=null;renderModal()" aria-label="閉じる">✕</button></div>
+     ${(f.mode==="renameStore"||f.mode==="renameChain")?'<p class="muted small">変更前の名前は履歴に残り、過去の購入記録は当時の名前で表示されます。</p>':""}
+     ${f.mode==="correctRev"?'<p class="muted small">誤りの訂正用です。このリビジョンの期間の表示すべてに反映されます。</p>':""}
+     ${f.mode==="addStore"?`<label class="field">チェーン</label>
+      <select id="store-form-chain">${STORE_CHAINS.filter(c=>chainOpen(c.id)).map(c=>`<option value="${c.id}" ${f.chainId===c.id?"selected":""}>${esc(chainNameOf(c.id))}</option>`).join("")}</select>`:""}
+     <label class="field">名前</label>
+     <input type="text" id="store-form-name" value="${esc(f.name||"")}">
+    </div>
+    <div class="modal-foot">
+     <button type="button" class="btn sub" onclick="state.storeForm=null;renderModal()">キャンセル</button>
+     <button type="button" class="btn" onclick="submitStoreForm()">${(f.mode==="addStore"||f.mode==="addChain")?"登録":"保存"}</button>
+    </div></div></div>`;
+}
+function syncRevBaseName(kind,id){
+  const cur=openRevOf(kind,id)||currentRevOf(kind,id); if(!cur) return;
+  if(kind==="chain"){ const c=storeChainById(id); if(c) c.name=cur.name; }
+  else { const s=storeById(id); if(s) s.name=cur.name; }
+}
+function submitStoreForm(){
+  const f=state.storeForm; if(!f) return;
+  const name=(document.getElementById("store-form-name")?.value||"").trim();
+  if(!name){ toast("名前を入力してください"); return; }
+  const today=storeToday();
+  if(f.mode==="addChain"){
+    if(STORE_CHAINS.some(c=>chainOpen(c.id)&&chainNameOf(c.id)===name)){ toast("同じ名前のチェーンがあります"); return; }
+    const id="chain-"+Date.now().toString(36);
+    STORE_CHAINS.push({id:id,name:name});
+    STORE_REVS["chain:"+id]=[{rev:1,name:name,from:today,to:null}];
+  } else if(f.mode==="addStore"){
+    const chainId=document.getElementById("store-form-chain")?.value||f.chainId;
+    if(STORES.some(s=>s.chainId===chainId&&storeOpen(s.id)&&storeNameOf(s.id)===name)){ toast("同じチェーンに同じ名前の店舗があります"); return; }
+    const id="store-"+Date.now().toString(36);
+    STORES.push({id:id,chainId:chainId,name:name});
+    STORE_REVS["store:"+id]=[{rev:1,name:name,from:today,to:null}];
+  } else if(f.mode==="renameStore"||f.mode==="renameChain"){
+    const cur=openRevOf(f.kind,f.id); if(!cur){ state.storeForm=null; renderModal(); return; }
+    cur.to=today;
+    revsOf(f.kind,f.id).push({rev:cur.rev+1,name:name,from:today,to:null});
+    syncRevBaseName(f.kind,f.id);
+  } else if(f.mode==="correctRev"){
+    const r=revsOf(f.kind,f.id).find(x=>x.rev===f.rev); if(r) r.name=name;
+    syncRevBaseName(f.kind,f.id);
+  }
+  state.storeForm=null; render(); toast("保存しました");
+}
+function closeStoreRev(kind,id){
+  const cur=openRevOf(kind,id); if(!cur) return;
+  cur.to=storeToday();
+  if(kind==="chain"){ STORES.filter(s=>s.chainId===id).forEach(s=>{ const r=openRevOf("store",s.id); if(r) r.to=storeToday(); }); }
+  render(); toast("終了しました");
+}
+function openStoreRevHistory(kind,id){ state.storeRevHistory={kind:kind,id:id}; renderModal(); }
+function viewStoreRevHistoryModal(){
+  const h=state.storeRevHistory; if(!h) return "";
+  const name=h.kind==="chain"?chainNameOf(h.id):storeNameOf(h.id);
+  const rs=[...revsOf(h.kind,h.id)].reverse();
+  return `<div class="modal-overlay" onclick="if(event.target===this){state.storeRevHistory=null;renderModal()}">
+   <div class="modal" role="dialog" aria-label="履歴">
+    <div class="modal-scroll">
+     <div class="row"><h3 class="grow" style="margin:0">📜 ${esc(name)} の履歴</h3>
+      <button type="button" class="drawer-close" onclick="state.storeRevHistory=null;renderModal()" aria-label="閉じる">✕</button></div>
+     ${rs.map(r=>`<div class="card">
+       <div class="row"><span class="bold grow">${esc(r.name)}</span>${!r.to?'<span class="pill sky">現在</span>':""}</div>
+       <div class="muted small">リビジョン${r.rev} ／ ${esc(r.from||"")} 〜 ${esc(r.to||"")}</div>
+       <div style="margin-top:8px"><button type="button" class="btn sub small-btn" onclick="openStoreForm('correctRev','${h.kind}','${h.id}',${r.rev})">この名前を修正</button></div>
+     </div>`).join("")}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn sub" onclick="state.storeRevHistory=null;renderModal()">閉じる</button></div>
+   </div></div>`;
 }
 function viewAdmin(){
   if(!canOpenAdminScreen()) return `<div class="card empty">この画面は表示できません。</div>`;
@@ -18827,10 +19232,8 @@ function viewAdmin(){
       adminMenuItem("🎤",parentDirectAllowed()?"親イベント管理":"親イベント管理（申請）","親イベントの作成、公演の紐付け・解除、共通物販の一括紐付けを行います",
         "go('adminParents')",
         `<span class="pill gray">${(state.parentEvents||[]).length}件</span>`),
-      canAdminFeature("priceUpdate")?adminMenuItem("🏷️","値段更新（商品マスタCSV含む）","商品を選んで値段の改定を価格履歴へ登録します。商品マスタCSVの一括更新・追加もここから行います",
-        "openPriceUpdate()")
-        :adminMenuItem("🏷️","値段修正リクエストを送る","商品を選んで値段修正をリクエストします。承認後に反映されます",
-        "openPriceUpdate()")
+      adminMenuItem("🗂️","マスタ一覧","商品価格・店舗・チェーンのマスタを管理します",
+        "go('masterList')"),
     ]],
     ["📣 運営・ユーザー",[
       canAdminFeature("notice")?adminMenuItem("📢","お知らせを送信","全ユーザーへ運営からの通知としてお知らせを送ります",
@@ -19211,29 +19614,8 @@ function viewSettings(){
   <h3 class="sec">🌸 使い方</h3>
   <div class="card">
     <button class="btn sub" onclick="go('help')">用語・使い方一覧を見る</button>
-    <div style="height:6px"></div>
-    <button class="btn sub" onclick="showOnboarding()">はじめかたガイドを再表示する</button>
   </div>
-  <h3 class="sec">🎯 予算設定</h3>
-  <div class="card">
-    <div class="kv"><span class="muted">月間予算（基本）</span><span class="money">${yen(state.budget.monthly)}</span></div>
-    <div class="kv"><span class="muted">今月の予算（上書き含む）</span><span class="money">${yen(budgetForMonth("2026-12"))}</span></div>
-    <div class="kv"><span class="muted">年間予算</span><span class="money">${yen(state.budget.yearly)}</span></div>
-    <div style="height:10px"></div>
-    <button class="btn sub" onclick="go('budget')">予算を変更する</button>
-  </div>
-  <h3 class="sec">👤 アカウント</h3>
-  <div class="card">
-    <div class="kv"><span class="muted">ログインID</span><span class="bold">${esc((viewerUser()||{}).loginId||"sample_user")}</span></div>
-    <div class="kv"><span class="muted">ロール</span>${rolePillHtml(viewerUser())}</div>
-    <div style="height:10px"></div>
-    <button class="btn sub" onclick="go('account')">パスワード変更</button>
-    ${isOwnerUser(viewerUser())?"":`<div style="height:6px"></div>
-    <button class="menu-item" onclick="go('withdraw')">
-      <span style="font-size:20px">📄</span>
-      <span class="grow">退会手続き<span class="muted small" style="display:block;font-weight:400;margin-top:2px">アカウントの削除・無効化はこちらから</span></span>
-      <span class="arr">›</span></button>`}
-  </div>`;
+  ${""/* 予算とアカウントは専用画面に一本化し、設定には要約を置かない（2026-12-25決定） */}`;
 }
 function logout(force){
   closeDrawer();
@@ -20615,6 +20997,8 @@ function viewGoodsRegister(){
     <label class="field">${goodsAcquireMode()==="購入"?"購入日":"獲得日"}</label>
     <input type="date" id="goods-reg-date" value="${esc(state.goodsPurchaseDate)}"
       onchange="state.goodsPurchaseDate=this.value;render()">
+    ${goodsAcquireMode()==="購入"?storeFieldHtml("購入先（任意）",shopDisplayOf(state.goodsPurchaseShop,state.goodsPurchaseShopStoreId),"openStorePicker('goods')")
+      +'<p class="muted small" style="margin:6px 0 0">イベントの物販で買った場合は選ばず、空欄のままにしてください。</p>':""}
     <p class="muted small" style="margin:8px 0 0">個数を選んで、まとめて登録できます。</p>
   </div>
   ${checkoutCartHtml()}
@@ -20823,7 +21207,7 @@ function finalizeCheckoutCart(options){
         item.scope,item.scope==="in"?item.eventId:null,item.shop,item.bonus,
         item.date,item.bundle,item.isManualPrice,
         {checkoutId:checkoutId,suppressLottery:true,bonusItems:bonusItems,
-         partId:item.partId||null});
+         partId:item.partId||null,shopStoreId:item.shopStoreId||null});
       if(!ok) return;
       registered++;
       if(item.status!=="キャンセル"&&eventId&&item.eventId===eventId){
@@ -20842,7 +21226,7 @@ function finalizeCheckoutCart(options){
       const ok=registerGoodsPurchase(item.goodsId,item.qty,item.unit,item.scope,
         item.eventId,item.date,item.groupName||"",
         {acquireMode:"購入",isManualPrice:item.isManualPrice,
-         checkoutId:checkoutId});
+         checkoutId:checkoutId,shop:item.shop||"",shopStoreId:item.shopStoreId||null});
       if(!ok) return;
       registered++;
       if(eventId&&item.eventId===eventId){
@@ -20935,6 +21319,7 @@ function submitGoodsGroup(addOnly){
     const items=targets.map(x=>{
       const unit=Number(x.unit)||0;
       return {kind:"goods",goodsId:x.g.id,qty:x.qty,unit:unit,scope:gr.scope,
+        shop:state.goodsPurchaseShop||"",shopStoreId:state.goodsPurchaseShopStoreId||null,
         eventId:gr.event?gr.event.id:null,date:date,
         groupName:gr.group?gr.group.name:"",
         isManualPrice:isManualUnitPrice(x.g,unit,date),
@@ -21117,6 +21502,7 @@ function viewExpense(){
     const statusOptions=[autoStatus,"キャンセル"];
     const furage=cdFurageDate(selCd);
     const partChoices=expenseCdPartChoices(selEvent);
+    const cdShopScope=selEvent?releaseShopScopeOf(selEvent):null;
     const partFieldHtml=partChoices.length>1?`<label class="field">部（必須）</label>
     <select id="ex-cd-part" onchange="setCdExpensePart(this.value)" aria-label="購入する部">
       ${partChoices.map(p=>`<option value="${esc(p.id)}" ${String(p.id)===String(d.partId)?"selected":""}>${esc(partLabel(p))}</option>`).join("")}
@@ -21159,8 +21545,9 @@ function viewExpense(){
       <button type="button" aria-label="${esc(selEvent.title)}の選択を解除" onclick="clearExpenseEventSelection('cd')">×</button></span></div>`
       :'<p class="muted small">イベント内購入として登録するイベントを1つ選んでください。</p>'}`:""}
     ${partFieldHtml}
-    <div class="grid2"><div><label class="field">購入先（任意）</label><input type="text" id="ex-cd-shop" list="ex-cd-shop-list" value="${esc(d.shop)}" oninput="updateCdExpenseDraft('shop',this.value)" placeholder="例：アニメイト">
-      <datalist id="ex-cd-shop-list">${[...new Set((selCd.storeBonuses||[]).flatMap(b=>String(b.store||"").split(/[／/]/).map(x=>x.replace(/[（(].*?[）)]/g,"").replace(/等$/,"").trim()).filter(Boolean)))].map(n=>`<option value="${esc(n)}"></option>`).join("")}</datalist></div>
+    <div class="grid2"><div>${cdShopScope&&cdShopScope.type==="store"
+      ?`<label class="field">購入先（開催店舗）</label><div class="bold" style="padding:10px 0">🏪 ${esc(storeNameOf(cdShopScope.storeId))}</div>`
+      :storeFieldHtml("購入先（任意）",shopDisplayOf(d.shop,d.shopStoreId),"openStorePicker('expenseCd')")}</div>
     <div><label class="field">特典名（任意）</label><input type="text" id="ex-cd-bonus" value="${esc(d.bonus)}" oninput="updateCdExpenseDraft('bonus',this.value)" placeholder="例：クリアファイル"></div></div>
     <label class="field">購入日（支払日）</label><input type="date" id="ex-cd-date" value="${esc(d.date)}" onchange="updateCdExpenseDraft('date',this.value)">${d.date?"":'<div class="warn-note">⚠️ 購入日（支払日）を入力してください。</div>'}
     <div style="height:14px"></div><button class="btn" id="ex-cd-submit-btn" ${cdExpenseDraftValid(d)?"":"disabled"} onclick="submitCdPurchase()">＋ 今回の購入に追加</button></div>${checkoutCartHtml()}`;
@@ -21247,10 +21634,6 @@ function viewExpense(){
   }
   return backBtnHtml('home','ホームへ')+`
   <h2 class="page">💰 支出登録</h2>
-  <div class="card"><p class="muted small" style="margin:0">グッズ・CD・交通費などのお金を登録する機能です。
-  チケット代は参加登録で集計されます。</p>
-  <div style="height:10px"></div>
-  <button class="btn sub small-btn" onclick="openParticipation(null)">🙋 参加登録を開く</button></div>
   <div class="seg">${tabs.map(t=>`<button class="${state.expenseTab===t[0]?"on":""}" onclick="setExpenseTab('${t[0]}')">${t[1]}</button>`).join("")}</div>
   ${autoDraftNoteHtml("expense")}
   ${body}
@@ -21325,7 +21708,7 @@ function registerGoodsPurchase(goodsId,qty,price,scope,eventId,date,groupName,me
   const label="["+mode+"] "+g.name+" ×"+qty
     +(mode==="特典・景品"?"（0円）":"（単価"+rawYen(unit)+"）");
   const expMeta={checkoutId:meta&&meta.checkoutId||null,acquireMode:mode,unitPrice:unit,qty:qty,goodsId:g.id,
-    isManualPrice:isManualPrice};
+    isManualPrice:isManualPrice,shop:(meta&&meta.shop)||"",shopStoreId:(meta&&meta.shopStoreId)||null};
   if(scope==="in"&&evById(eventId)){ evById(eventId).expenses.goods+=amt;
     recordExpense(eventId,"グッズ",label,amt,date,expMeta); }
   else recordExpense(null,"グッズ（イベント外）",
@@ -21378,7 +21761,7 @@ function registerCdPurchase(cdId,qty,price,status,scope,eventId,shop,bonus,date,
     state.monthSpent+=amt;
     if(scope==="in"&&evById(eventId)) evById(eventId).expenses.cd+=amt;
     recordExpense(scope==="in"?eventId:null,"CD予約中",label+"（予約・支払済み）",amt,date,
-      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",
+      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",shopStoreId:(opts&&opts.shopStoreId)||null,
        partId:part?part.id:null,partName:partName,releaseCd:releaseTarget,
        reservationId:purchaseKey});
     if(bundle) registerCdBundleGoods(c,qty,scope,eventId,date,purchaseKey,true,
@@ -21388,10 +21771,10 @@ function registerCdPurchase(cdId,qty,price,status,scope,eventId,shop,bonus,date,
     state.cdReservations.unshift({id:purchaseKey,cdId:c.id,qty:qty,price:price,
       isManualPrice:isManualPrice,
       scope:scope,eventId:eventId||null,partId:part?part.id:null,partName:partName,
-      shop:shop||"",bonus:bonus||"",
+      shop:shop||"",shopStoreId:(opts&&opts.shopStoreId)||null,bonus:bonus||"",
       bundle:bundle,date:date,status:"予約中",checkoutId:checkoutId});
     createCdBonusReceipts(c,qty,shop,bonus,date,status,purchaseKey,
-      scope==="in"?eventId:null);
+      scope==="in"?eventId:null,(opts&&opts.shopStoreId)||null);
     createMerchBonusReceipts("reserved");
     /* その場で支払うため予約も抽選対象。ただし抽選結果は会計確定後に
        1回だけ出すため、ここでは出さない（単品登録も1会計として確定する） */
@@ -21417,13 +21800,13 @@ function registerCdPurchase(cdId,qty,price,status,scope,eventId,shop,bonus,date,
     state.monthSpent+=amt;
     if(scope==="in"&&evById(eventId)) evById(eventId).expenses.cd+=amt;
     recordExpense(scope==="in"?eventId:null,"CD",label,amt,date,
-      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",
+      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",shopStoreId:(opts&&opts.shopStoreId)||null,
        partId:part?part.id:null,partName:partName,releaseCd:releaseTarget});
     if(bundle) registerCdBundleGoods(c,qty,scope,eventId,date,purchaseKey,undefined,
       {checkoutId:checkoutId});
     /* 購入先・形態に対応する店舗別特典があれば受け取り確認を表示する */
     const bonusItems=createCdBonusReceipts(c,qty,shop,bonus,date,status,
-      purchaseKey,scope==="in"?eventId:null)
+      purchaseKey,scope==="in"?eventId:null,(opts&&opts.shopStoreId)||null)
       .concat(createMerchBonusReceipts("pending"));
     if(opts.bonusItems) opts.bonusItems.push.apply(opts.bonusItems,bonusItems);
     else if(bonusItems.length)
@@ -21444,7 +21827,7 @@ function registerCdPurchase(cdId,qty,price,status,scope,eventId,shop,bonus,date,
         goodsItems:bundle?(c.setGoodsIds||[]).map(id=>({goodsId:id,qty:qty})):[]},date);
     }
   } else { recordExpense(scope==="in"?eventId:null,"CDキャンセル",label,0,date,
-      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",
+      {checkoutId:checkoutId,cdId:c.id,qty:qty,unitPrice:price,isManualPrice:isManualPrice,scope:scope,shop:shop||"",shopStoreId:(opts&&opts.shopStoreId)||null,
        partId:part?part.id:null,partName:partName}); }
   return true;
 }
@@ -21462,7 +21845,7 @@ function defaultCdExpenseDraft(){
   const cd=state.cds.find(c=>c.id===state.expenseCdId)||null;
   const today=sampleToday();
   return {cdId:cd?cd.id:null,qty:"1",price:cd?String(priceAtDate(cd,today)):"",
-    status:cd?cdStatusForDate(cd,today):null,scope:"out",eventId:null,partId:null,shop:"",bonus:"",
+    status:cd?cdStatusForDate(cd,today):null,scope:"out",eventId:null,partId:null,shop:"",shopStoreId:null,bonus:"",
     date:today,dateAuto:true,bundle:false};
 }
 /* CD購入日の基準日：イベント内ならイベント開催日、イベント外なら登録日。
@@ -21519,7 +21902,6 @@ function collectCdExpenseDraft(){
   if(get("ex-cd-qty")) d.qty=get("ex-cd-qty").value;
   if(get("ex-cd-price")) d.price=get("ex-cd-price").value;
   if(get("ex-cd-status")&&get("ex-cd-status").value) d.status=get("ex-cd-status").value;
-  if(get("ex-cd-shop")) d.shop=get("ex-cd-shop").value;
   if(get("ex-cd-bonus")) d.bonus=get("ex-cd-bonus").value;
   if(get("ex-cd-date")){ d.date=get("ex-cd-date").value; if(!d.date) d.dateAuto=false; }
   if(get("ex-cd-bundle")) d.bundle=!!get("ex-cd-bundle").checked;
@@ -21918,8 +22300,163 @@ function viewExpenseEventPickerModal(){
       </div>
     </div></div>`;
 }
+/* ===== 店舗ピッカー（購入先の選択モーダル。2026-12-25決定） =====
+   購入先は自由入力を廃止し、店舗マスタから選ぶ。「その他」を選んだ
+   場合だけテキスト入力ができる。対象（target.kind）ごとに反映先が違う */
+function openStorePicker(kind,a,b){
+  state.storePicker={kind:kind,
+    eventId:kind==="releaseCd"?(a!=null?Number(a):null):null,
+    partId:kind==="releaseCd"?(b!=null?b:null):null,
+    rowIndex:kind==="bulkStore"?(a!=null?Number(a):null):null,
+    q:"",chainId:null,otherMode:false,otherText:""};
+  const sc=storePickerScope();
+  if(sc&&sc.type==="chain") state.storePicker.chainId=sc.chainId;
+  renderModal();
+}
+function closeStorePicker(){ state.storePicker=null; renderModal(); }
+function storePickerScope(){
+  const p=state.storePicker; if(!p) return null;
+  if(p.kind==="releaseCd"){ const e=evById(p.eventId); return e?releaseShopScopeOf(e):null; }
+  if(p.kind==="expenseCd"){
+    const d=state.cdExpenseDraft;
+    const e=d&&d.scope==="in"?evById(d.eventId):null;
+    return e?releaseShopScopeOf(e):null;
+  }
+  return null;
+}
+function storePickerStores(){
+  const p=state.storePicker; if(!p) return [];
+  const sc=storePickerScope();
+  const chainId=sc&&sc.type==="chain"?sc.chainId:p.chainId;
+  const q=normalizeShopName(p.q||"");
+  return STORES.filter(s=>storeOpen(s.id)&&(!chainId||s.chainId===chainId)
+    &&(!q||normalizeShopName(s.name).includes(q)
+      ||normalizeShopName(chainNameOf(s.chainId)).includes(q)));
+}
+function storePickerListHtml(){
+  const list=storePickerStores();
+  if(!list.length) return '<p class="muted small">該当する店舗がありません。「その他」で入力できます。</p>';
+  return list.map(s=>`<button type="button" class="goods-group-select-btn" style="margin-bottom:8px"
+    onclick="pickStore('${s.id}')">
+    <span style="font-size:20px">🏪</span>
+    <span class="grow"><span class="bold">${esc(s.name)}</span>
+    <span class="muted small" style="display:block">${esc(chainNameOf(s.chainId))}</span></span>
+    <span style="color:var(--muted)">›</span></button>`).join("");
+}
+function refreshStorePickerList(){
+  const el=document.getElementById("store-picker-list");
+  if(el) el.innerHTML=storePickerListHtml();
+}
+function setStorePickerChain(chainId){
+  if(!state.storePicker) return;
+  state.storePicker.chainId=chainId||null;
+  renderModal();
+}
+function viewStorePickerModal(){
+  const p=state.storePicker;
+  const sc=storePickerScope();
+  const chainFixed=sc&&sc.type==="chain"?sc.chainId:null;
+  return `<div class="modal-overlay" onclick="if(event.target===this)closeStorePicker()">
+    <div class="modal modal-picker" role="dialog" aria-label="購入先を選択">
+      <div class="modal-scroll">
+      <div class="row"><h3 class="grow" style="margin:0">🏪 購入先を選択</h3>
+        <button type="button" class="drawer-close" onclick="closeStorePicker()"
+          aria-label="選択をキャンセルして閉じる">✕</button></div>
+      ${chainFixed?`<p class="muted small" style="margin:6px 0 10px">このイベントは${esc(chainNameOf(chainFixed))}の店舗だけで買えます。</p>`:""}
+      ${p.otherMode?`
+      <label class="field">店舗名など（マスタに無い店舗・場所）</label>
+      <input type="text" id="store-picker-other" value="${esc(p.otherText||"")}"
+        oninput="state.storePicker.otherText=this.value" placeholder="例：ヨドバシカメラ 秋葉原店">
+      <div style="height:10px"></div>
+      <button type="button" class="btn" onclick="pickStoreOther()">この内容で選ぶ</button>
+      <div style="height:8px"></div>
+      <button type="button" class="btn sub" onclick="state.storePicker.otherMode=false;renderModal()">店舗一覧に戻る</button>`
+      :`
+      <input type="search" placeholder="🔍 店舗名・チェーン名で検索" value="${esc(p.q||"")}"
+        oninput="state.storePicker.q=this.value;refreshStorePickerList()" aria-label="店舗を検索">
+      ${chainFixed?"":`<div class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0">
+        <button type="button" class="pill ${!p.chainId?"sky":"gray"}" onclick="setStorePickerChain(null)">すべて</button>
+        ${STORE_CHAINS.map(c=>`<button type="button" class="pill ${p.chainId===c.id?"sky":"gray"}" onclick="setStorePickerChain('${c.id}')">${esc(c.name)}</button>`).join("")}
+      </div>`}
+      <div id="store-picker-list" style="margin-top:10px">${storePickerListHtml()}</div>
+      <button type="button" class="btn sub" onclick="state.storePicker.otherMode=true;renderModal()">その他の店舗・場所を入力する</button>`}
+      </div>
+      <div class="modal-foot">
+        ${["expenseCd","goods","releaseCd","purchaseEdit"].includes(p.kind)
+          ?'<button type="button" class="btn sub" onclick="clearStorePick()">選択しない（空欄にする）</button>':""}
+        <button type="button" class="btn sub" onclick="closeStorePicker()">キャンセル</button>
+      </div>
+    </div></div>`;
+}
+function pickStore(storeId){ applyStorePick(storeNameOf(storeId),storeId); }
+function pickStoreOther(){
+  const p=state.storePicker; if(!p) return;
+  const text=String(p.otherText||"").trim();
+  if(!text){ toast("店舗名などを入力してください"); return; }
+  applyStorePick(text,null);
+}
+function clearStorePick(){ applyStorePick("",null); }
+function applyStorePick(shopText,storeId){
+  const p=state.storePicker; if(!p) return;
+  state.storePicker=null;
+  if(p.kind==="expenseCd"){
+    updateCdExpenseDraft("shop",shopText);
+    updateCdExpenseDraft("shopStoreId",storeId);
+    render();
+  } else if(p.kind==="goods"){
+    state.goodsPurchaseShop=shopText;
+    state.goodsPurchaseShopStoreId=storeId;
+    render();
+  } else if(p.kind==="releaseCd"){
+    const key=releaseCdCartKey(p.eventId,p.partId);
+    const meta=releaseCdCartMeta(p.eventId,p.partId);
+    state.releaseCdCartMeta=state.releaseCdCartMeta||{};
+    state.releaseCdCartMeta[key]=Object.assign({},meta,{shop:shopText,shopStoreId:storeId});
+    render();
+  } else if(p.kind==="purchaseEdit"){
+    setPurchaseDraft("shop",shopText);
+    setPurchaseDraft("shopStoreId",storeId);
+    render();
+  } else if(p.kind==="applyStore"){
+    const inp=document.getElementById("ap-release-shopstore-id");
+    if(inp) inp.value=storeId||"";
+    const lbl=document.getElementById("ap-release-shopstore-name");
+    if(lbl) lbl.textContent=shopText||"店舗を選択";
+    renderModal();
+  } else if(p.kind==="bulkStore"){
+    const inp=document.getElementById("bulk-row-shopstore-"+p.rowIndex);
+    if(inp) inp.value=storeId||"";
+    const lbl=document.getElementById("bulk-row-shopstore-name-"+p.rowIndex);
+    if(lbl) lbl.textContent=shopText||"店舗を選択";
+    renderModal();
+  } else {
+    renderModal();
+  }
+}
+/* 購入先の表示（マスタの店舗名またはその他のテキスト） */
+function shopDisplayOf(shop,storeId){
+  if(storeId) return storeNameOf(storeId)||shop||"";
+  return shop||"";
+}
+/* フォーム内の購入先フィールド（タップでピッカーを開くボタン） */
+function storeFieldHtml(label,display,onclick){
+  return `<label class="field">${esc(label)}</label>
+    <button type="button" class="goods-group-select-btn" onclick="${onclick}">
+      <span style="font-size:20px">🏪</span>
+      <span class="grow"><span class="bold">${display?esc(display):"購入先を選択"}</span>
+      <span class="muted small" style="display:block">${display?"タップして変更":"任意・タップして店舗を選べます"}</span></span>
+      <span style="color:var(--muted)">›</span>
+    </button>`;
+}
+
 function submitCdPurchase(){
   const d=collectCdExpenseDraft();
+  /* リリースイベントで購入先が開催店舗に固定されている場合はそちらを使う */
+  const shopScope=d.scope==="in"?releaseShopScopeOf(evById(d.eventId)):null;
+  const shopText=shopScope&&shopScope.type==="store"
+    ? storeNameOf(shopScope.storeId) : String(d.shop||"").trim();
+  const shopStoreId=shopScope&&shopScope.type==="store"
+    ? shopScope.storeId : (d.shopStoreId||null);
   if(!d.date){ toast("購入日（支払日）を入力してください"); return false; }
   if(d.scope==="in"&&!evById(d.eventId)){
     toast("イベント内購入の場合はイベントを選択してください");
@@ -21938,8 +22475,8 @@ function submitCdPurchase(){
   if(d.status==="キャンセル"){
     const ok=registerCdPurchase(d.cdId,qty,price,d.status,
       d.scope,d.scope==="in"?d.eventId:null,
-      String(d.shop||"").trim(),String(d.bonus||"").trim(),d.date,!!d.bundle,
-      isManualPrice,{partId:part?part.id:null});
+      shopText,String(d.bonus||"").trim(),d.date,!!d.bundle,
+      isManualPrice,{partId:part?part.id:null,shopStoreId:shopStoreId});
     if(!ok){ toast("枚数を確認してください"); return false; }
     clearAutoDraft("expense");
     render();
@@ -21951,7 +22488,7 @@ function submitCdPurchase(){
   const item={kind:"cd",cdId:cd.id,qty:qty,price:price,status:status,
     scope:d.scope,eventId:d.scope==="in"?d.eventId:null,
     partId:part?part.id:null,partName:part?partLabel(part):"",
-    shop:String(d.shop||"").trim(),bonus:String(d.bonus||"").trim(),
+    shop:shopText,shopStoreId:shopStoreId,bonus:String(d.bonus||"").trim(),
     date:d.date,bundle:bundle,isManualPrice:isManualPrice,
     label:cd.title+" "+cd.edition+(part?"（"+partLabel(part)+"）":"")+(status==="予約中"?"（予約）":""),
     amount:price*qty,bundleGoodsAmt:bundle?cdBundleGoodsUnit(cd)*qty:0};
@@ -22939,9 +23476,9 @@ function viewGoodsDetail(){
       ${STOCK_ALL_REASONS.map(r=>`<option value="${r}" ${r===sd.reason?"selected":""}>${r}</option>`).join("")}
       </select></div></div>
     ${stockBagSectionHtml(sd)}
-    <p class="muted small" style="margin:8px 0 0">交換は「交換・譲渡」画面から登録してください。</p>
+    <p class="muted small" style="margin:8px 0 0">交換は「交換・譲渡・買取・売却」画面から登録してください。</p>
     <div style="height:8px"></div>
-    <button type="button" class="btn sub small-btn" onclick="go('transactions')">🔄 交換・譲渡の専用画面へ</button>
+    <button type="button" class="btn sub small-btn" onclick="go('transactions')">🔄 交換・譲渡・買取・売却の専用画面へ</button>
     <label class="field">メモ（任意）</label><input type="text" id="stock-note" value="${esc(sd.note)}" oninput="setStockNote(this.value)" placeholder="例：友人Aさんから譲受">
     <div class="form-error ${sd.error&&!(sd.reason==="福袋"&&Number(sd.delta)>0)?"show":""}">${esc(sd.error||"")}</div>
     <div style="height:12px"></div>
@@ -24551,11 +25088,19 @@ function eventFormHtml(d){
     ${apField("対象商品の補足（任意）",apText("ap-release-target",release.targetProduct,"例：2ndアルバム（通常盤）"))}
     <p class="muted small" style="margin:4px 0 0">買った商品代はCD代として集計します。</p>
     <div class="grid2"><div>${apField("必要枚数・条件",apText("ap-release-required",release.requiredQty,"例：1／対象商品1枚"))}</div>
-    <div>${apField("購入店舗等",apText("ap-release-store",release.store,"例：ゲーマーズ本店"))}</div></div>
+    <div>${apField("購入先の範囲",apSelect("ap-release-shopscope",["制限なし","チェーン限定","開催店舗のみ"],release.shopScope&&release.shopScope.type==="store"?"開催店舗のみ":release.shopScope&&release.shopScope.type==="chain"?"チェーン限定":"制限なし","collectApplyDraft();render()"))}</div></div>
+    ${release.shopScope&&release.shopScope.type==="chain"?apField("対象チェーン",apSelect("ap-release-shopchain",STORE_CHAINS.map(c=>c.name),chainNameOf(release.shopScope.chainId)||"ゲーマーズ","collectApplyDraft();render()")):""}
+    ${release.shopScope&&release.shopScope.type==="store"?`<label class="field">開催店舗</label>
+    <button type="button" class="goods-group-select-btn" onclick="openStorePicker('applyStore')">
+      <span style="font-size:20px">🏪</span>
+      <span class="grow"><span class="bold" id="ap-release-shopstore-name">${esc(storeNameOf(release.shopScope.storeId)||"店舗を選択")}</span>
+      <span class="muted small" style="display:block">タップして店舗を選べます</span></span>
+      <span style="color:var(--muted)">›</span></button>
+    <input type="hidden" id="ap-release-shopstore-id" value="${esc(release.shopScope.storeId||"")}">`:""}
     <div class="grid2"><div>${apField("参加の決まり方",apSelect("ap-release-entry",RELEASE_ENTRY_METHODS,release.entryMethod||"要確認","changeReleaseEntryMethod(this.value)"))}</div>
     <div>${apField("特典の決まり方",apSelect("ap-release-benefit",RELEASE_BENEFIT_METHODS,release.benefitMethod||"なし","collectApplyDraft();render()"))}</div></div>
     ${release.benefitMethod&&release.benefitMethod!=="なし"
-      ?apField("景品（1行に1賞）",`<textarea id="ap-release-prizes" rows="3" placeholder="例：&#10;CDジャケットサイン会参加券&#10;会場限定ブロマイド｜会場限定ブロマイド｜3種">${esc(releasePrizesText(release.prizes))}</textarea>`)
+      ?apField("景品（1行に1賞・賞名｜景品名｜3種）",`<textarea id="ap-release-prizes" rows="3" placeholder="例：&#10;CDジャケットサイン会参加券&#10;会場限定ブロマイド｜会場限定ブロマイド｜3種">${esc(releasePrizesText(release.prizes))}</textarea>`)
       :""}
     ${apField("応募・申込期限",apDateTime("ap-release-deadline",release.deadline))}
     ${apField("参加条件の備考",`<textarea id="ap-release-note" rows="3" placeholder="例：参加条件は要確認">${esc(release.note||"")}</textarea>`)}
@@ -24799,9 +25344,21 @@ function collectApplyDraft(){
        （種別を切り替えて戻した時に消えないように）。 */
     /* 対象商品の複数選択はモーダル確定時に下書きへ反映済み */
     if(document.getElementById("ap-release-target")){
+      const scopeLabel=apVal("ap-release-shopscope");
+      let newShopScope=null;
+      if(scopeLabel==="開催店舗のみ")
+        newShopScope={type:"store",storeId:apVal("ap-release-shopstore-id")||null};
+      else if(scopeLabel==="チェーン限定"){
+        const ch=STORE_CHAINS.find(c=>c.name===apVal("ap-release-shopchain"));
+        newShopScope={type:"chain",chainId:ch?ch.id:null};
+      }
       d.releaseInfo={targetProduct:apVal("ap-release-target"),
         targetProductIds:targetProductIdsOf(d),
-        requiredQty:apVal("ap-release-required"),store:apVal("ap-release-store"),
+        requiredQty:apVal("ap-release-required"),
+        store:newShopScope?(newShopScope.type==="store"
+          ? storeNameOf(newShopScope.storeId) : chainNameOf(newShopScope.chainId))
+          : (d.releaseInfo.store||""),
+        shopScope:newShopScope,
         entryMethod:apVal("ap-release-entry")||"要確認",
         benefitMethod:apVal("ap-release-benefit")||"なし",
         prizes:parseReleasePrizesText(apVal("ap-release-prizes")),
@@ -25566,7 +26123,7 @@ function openReleaseDuplicate(eventId){
    申請は1イベント＝1申請として送る（承認単位を既存と揃えるため）。 */
 function blankReleaseBulkRow(){
   return {title:"",startsAt:"",endsAt:"",venue:"",format:"",
-    store:"",entryMethod:"",benefitMethod:"",prizesText:"",
+    store:"",shopScope:null,entryMethod:"",benefitMethod:"",prizesText:"",
     deadline:"",parts:[],note:"",content:"",requiredQty:""};
 }
 /* 日程行の部（名前・開始時刻・備考を項目で分けて持つ。
@@ -25721,7 +26278,7 @@ function openReleaseBulkFromDraft(){
   const row=b.rows[0];
   row.format=d.format||""; row.content=d.description||"";
   row.requiredQty=r.requiredQty||row.requiredQty||"";
-  row.store=r.store||""; row.entryMethod=r.entryMethod||"";
+  row.store=r.store||""; row.shopScope=r.shopScope||null; row.entryMethod=r.entryMethod||"";
   row.benefitMethod=r.benefitMethod||"";
   row.prizesText=releasePrizesText(r.prizes);
   row.deadline=r.deadline||""; row.note=r.note||"";
@@ -25750,7 +26307,16 @@ function collectReleaseBulk(){
   b.rows=b.rows.map((row,i)=>({
     title:apVal("bulk-row-title-"+i),startsAt:apVal("bulk-row-starts-"+i),
     endsAt:apVal("bulk-row-ends-"+i),venue:apVal("bulk-row-venue-"+i),
-    format:apVal("bulk-row-format-"+i),store:apVal("bulk-row-store-"+i),
+    format:apVal("bulk-row-format-"+i),
+    shopScope:(()=>{ const l=apVal("bulk-row-shopscope-"+i);
+      if(l==="開催店舗のみ") return {type:"store",storeId:apVal("bulk-row-shopstore-"+i)||null};
+      if(l==="チェーン限定"){ const ch=STORE_CHAINS.find(c=>c.name===apVal("bulk-row-shopchain-"+i));
+        return {type:"chain",chainId:ch?ch.id:null}; }
+      return null; })(),
+    store:(()=>{ const l=apVal("bulk-row-shopscope-"+i);
+      if(l==="開催店舗のみ") return storeNameOf(apVal("bulk-row-shopstore-"+i));
+      if(l==="チェーン限定") return apVal("bulk-row-shopchain-"+i)||"";
+      return row.store||""; })(),
     entryMethod:apVal("bulk-row-entry-"+i),
     benefitMethod:apVal("bulk-row-benefit-"+i),
     prizesText:apVal("bulk-row-prizes-"+i),
@@ -25915,6 +26481,7 @@ function releaseBulkDrafts(b){
       d.releaseInfo={targetProduct:c.targetProduct,
         targetProductIds:(c.targetProductIds||[]).slice(),
         requiredQty:row.requiredQty||c.requiredQty,store:row.store||c.store,
+        shopScope:row.shopScope||null,
         entryMethod:row.entryMethod||c.entryMethod||"要確認",
         benefitMethod:row.benefitMethod||c.benefitMethod||"なし",
         prizes:parseReleasePrizesText(row.prizesText),
@@ -26171,7 +26738,19 @@ function viewReleaseBulk(){
     ${apField("会場／店舗",`<input type="text" id="bulk-row-venue-${i}" value="${esc(row.venue||"")}" placeholder="例：AKIHABARAゲーマーズ本店6F" onchange="collectReleaseBulk();render()">`)}
     ${apField("イベント名（空欄は基本情報のイベント名）",apText("bulk-row-title-"+i,row.title,"例：○○発売記念イベント がらぽん大会（店舗名）"))}
     <div class="grid2"><div>${apField("必要枚数・条件",apText("bulk-row-required-"+i,row.requiredQty,"例：1／対象商品1枚"))}</div>
-    <div>${apField("購入店舗等",apText("bulk-row-store-"+i,row.store,"例：ゲーマーズ本店"))}</div></div>
+    <div>${apField("購入先の範囲",`<select id="bulk-row-shopscope-${i}" onchange="collectReleaseBulk();render()">
+      ${["制限なし","チェーン限定","開催店舗のみ"].map(l=>`<option value="${l}" ${(row.shopScope&&row.shopScope.type==="store"?"開催店舗のみ":row.shopScope&&row.shopScope.type==="chain"?"チェーン限定":"制限なし")===l?"selected":""}>${l}</option>`).join("")}
+    </select>`)}</div></div>
+    ${row.shopScope&&row.shopScope.type==="chain"?apField("対象チェーン",`<select id="bulk-row-shopchain-${i}" onchange="collectReleaseBulk();render()">
+      ${STORE_CHAINS.map(c=>`<option value="${esc(c.name)}" ${chainNameOf(row.shopScope.chainId)===c.name?"selected":""}>${esc(c.name)}</option>`).join("")}
+    </select>`):""}
+    ${row.shopScope&&row.shopScope.type==="store"?`<label class="field">開催店舗</label>
+    <button type="button" class="goods-group-select-btn" onclick="openStorePicker('bulkStore',${i})">
+      <span style="font-size:20px">🏪</span>
+      <span class="grow"><span class="bold" id="bulk-row-shopstore-name-${i}">${esc(storeNameOf(row.shopScope.storeId)||"店舗を選択")}</span>
+      <span class="muted small" style="display:block">タップして店舗を選べます</span></span>
+      <span style="color:var(--muted)">›</span></button>
+    <input type="hidden" id="bulk-row-shopstore-${i}" value="${esc(row.shopScope.storeId||"")}">`:""}
     <div class="grid2"><div>${apField("参加の決まり方",`<select id="bulk-row-entry-${i}">
       <option value="" ${row.entryMethod?"":"selected"}>要確認（既定）</option>
       ${RELEASE_ENTRY_METHODS.map(m=>`<option value="${esc(m)}" ${row.entryMethod===m?"selected":""}>${esc(m)}</option>`).join("")}
@@ -27024,11 +27603,11 @@ function viewApply(){
   const correction=state.applyMode==="correction";
   const review=state.applyMode==="correctionReview";
   if(direct&&!canAdminFeature("masterCreate"))
-    return backBtnHtml('admin','管理者メニューへ')+noPermissionHtml("masterCreate");
+    return backBtnHtml('admin','管理者画面へ')+noPermissionHtml("masterCreate");
   if(editing&&!canAdminFeature("masterEdit"))
-    return backBtnHtml('admin','管理者メニューへ')+noPermissionHtml("masterEdit");
+    return backBtnHtml('admin','管理者画面へ')+noPermissionHtml("masterEdit");
   if(review&&!canReviewCorrection())
-    return backBtnHtml('admin','管理者メニューへ')+noPermissionHtml("masterEdit");
+    return backBtnHtml('admin','管理者画面へ')+noPermissionHtml("masterEdit");
   const d=applyDraft();
   const ctx=state.correctionContext;
   const corrEvent=(correction||review)&&ctx
@@ -27042,7 +27621,7 @@ function viewApply(){
     ? `<button class="back-btn" onclick="cancelCorrectionForm()">‹ ${backLabel("イベント詳細へ")}</button>`
     : review
     ? `<button class="back-btn" onclick="cancelCorrectionReview()">‹ ${backLabel("修正申請一覧へ")}</button>`
-    : `<button class="back-btn" onclick="goBack('${editing?"adminEvents":direct?"admin":"home"}')">‹ ${backLabel((editing?"登録済みイベントの編集":direct?"管理者メニュー":"ホーム")+"へ")}</button>`;
+    : `<button class="back-btn" onclick="goBack('${editing?"adminEvents":direct?"admin":"home"}')">‹ ${backLabel((editing?"登録済みイベントの編集":direct?"管理者画面":"ホーム")+"へ")}</button>`;
   const title=correction?"イベント情報の修正申請"
     :review?"修正申請の確認（管理者）"
     :editing?"登録済みイベントの編集（管理者）"
@@ -27106,12 +27685,7 @@ function viewApply(){
     <div style="height:16px"></div>
     ${actions}
   </div>
-  ${direct||editing||correction||review?"":`<h3 class="sec">📝 自分の申請</h3>
-  ${listSearchHtml("myApplications","🔍 申請名・種類・状態で検索",
-    listChipsHtml("myApplications",["すべて","申請中","承認済み","却下","取下げ"],"filter","状態で絞り込み")
-    +listChipsHtml("myApplications",["すべて","イベント","CD","グッズ","物販情報","修正申請","値段修正"],"filter2","種類で絞り込み"))}
-  <div id="list-body-myApplications">${myApplicationsListHtml()}</div>
-  ${canAdminFeature("approve")?`<button class="btn sub" onclick="go('adminApplications')">🛠️ 管理者画面で承認・却下を確認する</button>`:""}`}`;
+  ${""/* 自分の申請の一覧はマスタ申請ハブに一本化する（フォーム末尾には置かない。2026-12-25決定） */}`;
 }
 function submitApplicationData(type,title,date,price,detail,url){
   /* 旧形式（種類・名称・日付・価格・詳細・URL）での申請も受け付ける */
@@ -27209,7 +27783,7 @@ function doSubmitApplication(){
   p.id=Date.now(); stampApplicationApplicant(p);
   state.pending.unshift(p);
   state.applyDraft=blankApplication(d.type); state.applyErrors=[];
-  render(); toast("申請しました（管理者の承認待ち）");
+  go("applyHub"); toast("申請しました（管理者の承認待ち）");
   return true;
 }
 function withdrawApplication(id){
@@ -27574,8 +28148,7 @@ function applicationDetailHtml(p){
         `<div class="track"><span class="muted bold">Disc${t.disc} ${t.track}.</span><span>${esc(t.title)}${t.note?`<span class="muted small">（${esc(t.note)}）</span>`:""}</span></div>`).join("")
         :`<div class="muted">登録なし</div>`}</div>
       <h3 class="sec">🎁 店舗別特典（${(p.storeBonuses||[]).length}件）</h3><div class="card">
-      ${(p.storeBonuses||[]).length?p.storeBonuses.map(b=>
-        `<div class="kv"><span>${esc(b.store)}</span><span>${maskMoneyText(esc(b.bonus))}${storeBonusGoodsHtml(b)}${b.note?`<div class="muted small">${maskMoneyText(esc(b.note))}</div>`:""}</span></div>`).join("")
+      ${(p.storeBonuses||[]).length?p.storeBonuses.map(storeBonusRowHtml).join("")
         :`<div class="muted">登録なし</div>`}</div>`}`;
   } else {
     const items=applicationGoodsItems(p,true).filter(it=>!isBlankGoodsItem(it));
@@ -27868,7 +28441,14 @@ function viewAccount(){
     <div class="form-error" id="pw-new2-error" role="alert"></div>
     <div style="height:14px"></div>
     <button class="btn" id="pw-change-btn" disabled onclick="changePassword()">パスワードを変更する</button>
-  </div>`;
+  </div>
+  ${owner?"":`<h3 class="sec">📄 退会手続き</h3>
+  <div class="card">
+    <button class="menu-item" onclick="go('withdraw')">
+      <span style="font-size:20px">📄</span>
+      <span class="grow">退会手続き<span class="muted small" style="display:block;font-weight:400;margin-top:2px">アカウントの削除・無効化はこちらから</span></span>
+      <span class="arr">›</span></button>
+  </div>`}`;
 }
 /* 退会はパスワード変更とは別画面。導線は設定画面のアカウント欄と
    設定画面のアカウント欄に通常のリスト項目として置く（強調表示はしない）。
@@ -28612,7 +29192,7 @@ function purchaseDraftSnapshot(d){
       deleted:!!it.deleted};
   });
   return JSON.stringify({date:String(d.date||""),
-    shop:String(d.shop||"").trim(),note:String(d.note||"").trim(),
+    shop:String(d.shop||"").trim(),shopStoreId:d.shopStoreId||null,note:String(d.note||"").trim(),
     fee:Math.max(0,Math.floor(Number(d.fee)||0)),items:items});
 }
 function purchaseBaselineOf(g){
@@ -28626,7 +29206,7 @@ function purchaseBaselineOf(g){
 }
 function ensurePurchaseDraft(g){
   if(!state.purchaseDraft||state.purchaseDraft.key!==g.key){
-    state.purchaseDraft={key:g.key,date:g.date||"",shop:g.shop||"",
+    state.purchaseDraft={key:g.key,date:g.date||"",shop:g.shop||"",shopStoreId:(g.items[0]&&g.items[0].shopStoreId)||null,
       note:g.note||"",fee:Number(g.fee)||0,items:{}};
     g.items.forEach(r=>{
       state.purchaseDraft.items[String(r.id)]={
@@ -28715,9 +29295,7 @@ function viewPurchaseDetail(){
     ${purchaseEventLabel(g)?`<div class="kv"><span class="muted">イベント</span><span>${esc(purchaseEventLabel(g))}</span></div>`:""}
     <div class="grid2"><div><label class="field">購入日</label>
       <input type="date" value="${esc(d.date)}" onchange="setPurchaseDraft('date',this.value)"></div>
-    <div><label class="field">店舗・購入先</label>
-      <input type="text" value="${esc(d.shop)}" placeholder="例：ゲーマーズ"
-        oninput="setPurchaseDraft('shop',this.value)"></div></div>
+    <div>${storeFieldHtml("店舗・購入先",shopDisplayOf(d.shop,d.shopStoreId),"openStorePicker('purchaseEdit')")}</div></div>
     <label class="field">備考</label>
     <input type="text" value="${esc(d.note)}" placeholder="任意"
       oninput="setPurchaseDraft('note',this.value)">
@@ -28900,6 +29478,7 @@ function applyPurchaseItemEdit(r,newQty,newUnit,newDate,shop,note,usedHistory){
   }
   r.qty=newQty; r.unitPrice=newUnit; r.amount=newAmt;
   r.date=newDate; r.shop=shop; r.purchaseNote=note;
+  r.shopStoreId=(state.purchaseDraft&&state.purchaseDraft.shopStoreId)||null;
   if(typeof r.label==="string")
     r.label=r.label.replace("×"+oldQty,"×"+newQty);
   return true;
@@ -28943,7 +29522,7 @@ function doSavePurchaseEdit(){
     const it=d.items[String(r.id)]||{};
     const fixed=!!r.cdBundle||r.acquireMode==="福袋";
     if(fixed){
-      r.date=d.date; r.shop=shop; r.purchaseNote=note;
+      r.date=d.date; r.shop=shop; r.shopStoreId=d.shopStoreId||null; r.purchaseNote=note;
       return;
     }
     const newQty=it.deleted?0:Math.max(0,Math.floor(Number(it.qty)||0));
@@ -28990,11 +29569,11 @@ let drawerOpen=false;
 const DRAWER_GROUPS=[
   ["メイン",[["🏠","ホーム","home"],["🎤","イベント","events"],["🗓️","カレンダー","calendar"],
     ["📊","集計","stats"],["🔔","通知","notifications"]]],
-  ["記録する",[["🙋","イベント参加登録","participation"],["💰","支出登録","expense"],
-    ["🧳","遠征グループ","trips"]]],
-  ["コレクション",[["🧸","グッズ在庫","goods"],["💿","CD・発売情報","cds"],["🕘","履歴","history"],
-    ["🔄","交換・譲渡","transactions"],["📈","CD集計","cdStats"]]],
-  ["マスタ・管理",[["📝","マスタ申請","applyHub"],["🏷️","商品の値段（商品マスタCSV）","priceUpdate"],
+  ["記録",[["🙋","イベント参加登録","participation"],["💰","支出登録","expense"],
+    ["🧳","遠征グループ","trips"],["🔄","交換・譲渡・買取・売却","transactions"],["🕘","履歴","history"]]],
+  ["コレクション",[["🧸","グッズ在庫","goods"],["⭐","欲しいものリスト","wishlist"],["💿","CD・発売情報","cds"],
+    ["📈","CD集計","cdStats"]]],
+  ["マスタ・管理",[["📝","マスタ申請","applyHub"],["🗂️","マスタ一覧","masterList"],
     ["💾","一時保存リスト","masterDrafts"],["🛠️","管理者画面","admin"]]],
   ["その他",[["🎯","予算設定","budget"],["💸","定期支出","recurring"],["📑","自分のデータCSV","csv"],
     ["🌸","用語・使い方","help"],["⚙️","設定","settings"],["👤","アカウント","account"]]]
@@ -29005,6 +29584,7 @@ const DRAWER_SYNONYMS={
   participation:"参加 申し込み 申込 チケット 抽選 当選 落選 入金 行く",
   expense:"お金 支払い 支払 買ったもの 買った 購入 出費 費用 交通費 宿泊費 チケット代 グッズ代 cd代 返金",
   goods:"持っているもの 持ってる コレクション 在庫 所持 グッズ 欲しい 欲しいもの ほしい ランダム 缶バッジ アクスタ 保管",
+  wishlist:"欲しいもの ほしい 買いたい リスト",
   cds:"発売 予約 アルバム シングル cd blu-ray dvd 写真集 収録曲 特典 リリース",
   home:"トップ 最初",
   events:"ライブ 公演 参加予定 一覧 スケジュール",
@@ -29016,7 +29596,7 @@ const DRAWER_SYNONYMS={
   apply:"申請 追加してほしい 追加 登録してほしい 修正 新規",
   applyHub:"申請 追加してほしい 追加 登録してほしい 修正 新規 リリース 一括 まとめて",
   releaseBulk:"リリイベ リリースイベント 発売記念 一括 まとめて 複数日程 登録 申請",
-  priceUpdate:"csv 商品マスタcsv 商品 値段 価格 マスタ 一括更新 一括追加 値上げ 値下げ 消費税 税率 改定 変わった",
+  masterList:"csv 商品マスタcsv 商品 値段 価格 マスタ 一括更新 一括追加 値上げ 値下げ 消費税 税率 改定 変わった 店舗 チェーン 店舗マスタ",
   transactions:"交換 譲る 譲渡 譲受 買取 売却 取引 相手",
   cdStats:"cd 枚数 アルバム 何枚 買った",
   history:"履歴 購入 取引 交換 譲渡 買取 売却 返金 記録 いつ買った 売った 譲った 会計 レシート",
@@ -29034,6 +29614,7 @@ const DRAWER_READINGS={
   participation:"いべんとさんかとうろく さんか もうしこみ ちけっと ちゅうせん とうせん らくせん にゅうきん いく",
   expense:"ししゅつとうろく おかね かね しはらい かったもの かった こうにゅう しゅっぴ ひよう こうつうひ しゅくはくひ ちけっとだい ぐっずだい しーでぃーだい へんきん",
   goods:"ぐっずざいこ もっているもの もってる これくしょん ざいこ しょじ ぐっず ほしい ほしいもの らんだむ かんばっじ あくすた ほかん",
+  wishlist:"ほしいものりすと ほしいもの ほしい かいたい りすと",
   cds:"しーでぃー はつばいじょうほう はつばい よやく あるばむ しんぐる ぶるーれい でぃーぶいでぃー しゃしんしゅう しゅうろくきょく とくてん りりーす",
   home:"ほーむ とっぷ さいしょ",
   events:"いべんと らいぶ こうえん さんかよてい いちらん すけじゅーる",
@@ -29045,8 +29626,8 @@ const DRAWER_READINGS={
   apply:"ますたしんせい しんせい ついかしてほしい ついか とうろくしてほしい しゅうせい しんき",
   applyHub:"ますたしんせい しんせい ついかしてほしい ついか とうろくしてほしい しゅうせい しんき りりーす いっかつ まとめて",
   releaseBulk:"りりーすいべんといっかつ りりいべ りりーすいべんと はつばいきねん いっかつ まとめて ふくすうにってい とうろく しんせい",
-  priceUpdate:"しょうひんのねだん しーえすぶい しょうひんますたしーえすぶい しょうひん ますた いっかつこうしん いっかつついか ねだん かかく ねあげ ねさげ しょうひぜい ぜいりつ かいてい かわった",
-  transactions:"こうかんじょうと こうかん ゆずる じょうと じょうじゅ とりひき あいて",
+  masterList:"ますたいちらん しょうひんのねだん しーえすぶい しょうひんますたしーえすぶい しょうひん ますた いっかつこうしん いっかつついか ねだん かかく ねあげ ねさげ しょうひぜい ぜいりつ かいてい かわった てんぽ ちぇーん てんぽますた",
+  transactions:"こうかんじょうと こうかん ゆずる じょうと じょうじゅ かいとり ばいきゃく とりひき あいて",
   cdStats:"しーでぃーしゅうけい しーでぃー まいすう あるばむ なんまい かった",
   budget:"よさんせってい じょうげん つかいすぎ よさん のこり げんど",
   recurring:"ていきししゅつ ていき ねんかいひ かいひ ふぁんくらぶ しはらいび",
@@ -29056,7 +29637,7 @@ const DRAWER_READINGS={
   settings:"せってい つうちせってい ぷっしゅ おん おふ",
   account:"あかうんと ぱすわーど たいかい ろぐいんあいでぃー じぶん"
 };
-const DRAWER_GROUP_READINGS={"固定":"こてい","メイン":"めいん","記録する":"きろくする",
+const DRAWER_GROUP_READINGS={"固定":"こてい","メイン":"めいん","記録":"きろく",
   "コレクション":"これくしょん","マスタ・管理":"ますたかんり","その他":"そのた"};
 /* ドロワー内検索も共通のfilterByQuery（かな正規化込み）を使う */
 function drawerFilterByQuery(items,query,searchOf){
@@ -29064,7 +29645,7 @@ function drawerFilterByQuery(items,query,searchOf){
 }
 const DRAWER_CURRENT_MAP={eventDetail:"events",merchEdit:"events",notificationDetail:"notifications",applicationDetail:"admin",
   apply:"applyHub",masterDrafts:"applyHub",adminApplications:"admin",adminCorrections:"admin",adminPriceRequests:"admin",adminEvents:"admin",adminParents:"admin",adminNotice:"admin",
-  adminInvite:"admin",adminUsers:"admin",priceUpdate:"priceUpdate",priceUpdateEdit:"priceUpdate",
+  adminInvite:"admin",adminUsers:"admin",masterList:"masterList",priceUpdateEdit:"masterList",
   cdDetail:"cds",goodsDetail:"goods",tripDetail:"trips",goodsRegister:"expense",purchaseDetail:"history"};
 let drawerOpenGroups=new Set(); /* 初回は全て閉じ。開閉状態は次に開くときも保持する */
 let drawerSearchQuery=""; /* ドロワー内検索。閉じたらクリアし、次回は通常表示で開く */
@@ -29245,6 +29826,11 @@ function drawerGo(screen){
   if(screen==="releaseBulk"){ openReleaseBulk(); return; }
   if(screen==="apply"){ go("applyHub"); return; }
   if(screen==="history"){ openHistory(); return; }
+  /* 欲しいものリストはグッズ在庫画面の下部にあるため、開いてからその位置へ移動する */
+  if(screen==="wishlist"){ go("goods");
+    const el=document.getElementById("wishlist-section");
+    if(el&&typeof el.scrollIntoView==="function"){ try{ el.scrollIntoView(); }catch(_){} }
+    return; }
   go(screen);
 }
 function drawerLogout(){ closeDrawer(); logout(); }
@@ -29254,8 +29840,8 @@ const VIEWS={login:viewLogin, register:viewRegister, home:viewHome, notification
   events:viewEvents, eventDetail:viewEventDetail, parentEvent:viewParentEvent, calendar:viewCalendar, stats:viewStats, cdStats:viewCdStats,
   goods:viewGoods, cds:viewCds, cdDetail:viewCdDetail, admin:viewAdmin,
   adminApplications:viewAdminApplications, adminCorrections:viewAdminCorrections,
-  adminPriceRequests:viewAdminPriceRequests, priceUpdate:viewPriceUpdate, priceUpdateEdit:viewPriceUpdateEdit,
-  adminEvents:viewAdminEvents, adminParents:viewAdminParents, adminNotice:viewAdminNotice,
+  adminPriceRequests:viewAdminPriceRequests, priceUpdateEdit:viewPriceUpdateEdit, masterList:viewMasterList,
+  adminEvents:viewAdminEvents, adminParents:viewAdminParents,  adminNotice:viewAdminNotice,
   adminInvite:viewAdminInvite, adminUsers:viewAdminUsers,
   settings:viewSettings, expense:viewExpense, goodsRegister:viewGoodsRegister, participation:viewParticipation, trips:viewTrips,
   tripDetail:viewTripDetail, goodsDetail:viewGoodsDetail, transactions:viewTransactions,
@@ -29439,134 +30025,6 @@ function goBack(fallback){
   ];
 })();
 render();
-</script>
-
-<script>
-/* ===== 大量データ確認用 v2（このファイル専用） =====
-   参加登録あり／未登録／落選・キャンセルを各120件、CDは1作品300〜400枚購入の前提で増やす。
-   表示の崩れ・見づらさの確認用で、数字の整合性は本データでは保証しない。 */
-(function(){
-  const clone = (o, seen) => {
-    if(o === null || typeof o !== "object") return o;
-    seen = seen || new WeakMap();
-    if(seen.has(o)) return seen.get(o);
-    const out = Array.isArray(o) ? [] : {};
-    seen.set(o, out);
-    for(const k of Object.keys(o)){
-      if(k.startsWith("_")) continue;
-      const v = o[k];
-      if(typeof v === "function") continue;
-      out[k] = clone(v, seen);
-    }
-    return out;
-  };
-  const pad = (n,w) => String(n).padStart(w,"0");
-  const dateStr = (base, addDays) => { const d = new Date(base); d.setDate(d.getDate()+addDays);
-    return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2); };
-  let nid = 5000;
-  /* --- イベント：テンプレートは単独フェーズ持ちの event 2 --- */
-  const evTpl = state.events.find(e=>e.id===2) || state.events[0];
-  const mkEvent = (tag, i, status, base, step) => {
-    const t = clone(evTpl);
-    t.id = nid++;
-    t.parentId = null; if("parentEventId" in t) t.parentEventId = null;
-    t.title = (i % 17 === 0)
-      ? "【量産"+tag+pad(i+1,3)+"】"+"とても長いタイトルのイベントです ".repeat(3)
-      : "【量産"+tag+pad(i+1,3)+"】"+(evTpl.title||"イベント");
-    t.date = dateStr(base, Math.floor(i * step));
-    if(status === null){ t.systems = []; }
-    else if(t.systems && t.systems[0] && t.systems[0].phases && t.systems[0].phases[0]){
-      t.systems[0].phases[0].status = status;
-    }
-    state.events.push(t);
-    return t;
-  };
-  const groupA = [], groupC = [];
-  for(let i=0;i<60;i++) groupA.push(mkEvent("A", i, "参加済", "2025-09-01", 2.6));
-  for(let i=0;i<60;i++) groupA.push(mkEvent("A", i+60, "参加予定", "2027-01-05", 2.6));
-  for(let i=0;i<120;i++) mkEvent("B", i, null, "2026-03-01", 3.0);
-  for(let i=0;i<60;i++) groupC.push(mkEvent("C", i, "落選", "2025-10-01", 2.4));
-  for(let i=0;i<60;i++) groupC.push(mkEvent("C", i+60, "キャンセル", "2025-11-01", 2.4));
-  /* --- 返金 約8件（アプリ自身の登録関数で作る） --- */
-  const refundTargets = [groupA[3], groupA[10], groupA[61], groupA[70], groupC[5], groupA[20], groupA[80], groupA[15]];
-  const refundKinds = ["払い戻し","リセール","譲渡","払い戻し","リセール","払い戻し","譲渡","払い戻し"];
-  refundTargets.forEach((e,i)=>{ if(e) registerRefund(e.id, refundKinds[i], 3000 + i*1100, "2026-12-"+pad(10+i,2)); });
-  /* --- グッズ +120件 --- */
-  const gTpl = state.goods.find(g=>g.id===101) || state.goods[0];
-  const cats = ["アクリルスタンド","缶バッジ","Tシャツ","ブロマイド","キーホルダー","タオル","ペンライト","その他"];
-  for(let i=0;i<120;i++){
-    const g = clone(gTpl);
-    g.id = nid++;
-    g.name = (i % 19 === 0) ? "【量産"+pad(i+1,3)+"】"+"とても長い名前のグッズです ".repeat(2) : "【量産"+pad(i+1,3)+"】サンプルグッズ";
-    g.cat = cats[i % cats.length];
-    g.price = 500 + (i % 20) * 250;
-    g.qty = (i % 10 === 9) ? 150 + i : (i % 9);
-    g.eventId = null; g.history = [];
-    state.goods.push(g);
-  }
-  /* --- CD作品 +30件（1作品あたり所持300〜400枚） --- */
-  const wTpl = clone(state.cdWorks[0]);
-  for(let i=0;i<30;i++){
-    const w = clone(wTpl);
-    w.id = nid++;
-    w.title = "【量産"+pad(i+1,3)+"】サンプルアルバム Vol."+(i+1);
-    w.release = dateStr("2025-06-01", i * 23);
-    const totalOwned = 300 + (i % 5) * 25; /* 300〜400 */
-    w.editions = (wTpl.editions||[]).slice(0, 2).map((ed, j) => {
-      const e2 = clone(ed);
-      e2.id = nid++;
-      e2.owned = j === 0 ? Math.round(totalOwned * 0.6) : totalOwned - Math.round(totalOwned * 0.6);
-      e2.reserved = (i % 5 === 0) ? 30 : 0;
-      e2.holdings = e2.owned ? [{qty: e2.owned}] : [];
-      return e2;
-    });
-    state.cdWorks.push(w);
-  }
-  syncCdWorks();
-  /* --- CD購入レコード：全作品で1作品300〜400枚買った前提にする --- */
-  let rid = 5000;
-  state.cdWorks.forEach((w, wi) => {
-    const eds = w.editions || [];
-    const workTarget = 300 + (wi % 5) * 25; /* 作品ごとに300〜400枚 */
-    eds.forEach((ed, ei) => {
-      const target = Math.round(workTarget / Math.max(1, eds.length)) + (ei === 0 ? workTarget - Math.round(workTarget / Math.max(1, eds.length)) * eds.length : 0);
-      let rest = target, k = 0;
-      while(rest > 0){
-        const qty = Math.min(rest, 40 + ((wi + k * 13) % 60));
-        rest -= qty; k++;
-        state.expenseRecords.push({id: rid++, eventId: null, kind: "CD", cdId: ed.id, qty: qty,
-          unitPrice: ed.price || 3300,
-          label: "【量産】"+w.title+" "+ed.edition+" ×"+qty,
-          amount: (ed.price || 3300) * qty, date: dateStr("2026-01-15", (wi * 29 + k * 47) % 330)});
-      }
-    });
-  });
-  /* --- 欲しいもの +120件 --- */
-  for(let i=0;i<120;i++){
-    state.wishlist.push({id: nid++, name: "【量産"+pad(i+1,3)+"】欲しいものサンプル", note: "大量データ確認用 "+(i+1), emoji: "⭐"});
-  }
-  /* --- 通知 +60件 --- */
-  const nTpl = state.notifications.find(n=>n.cat==="OPERATION") || state.notifications[0];
-  for(let i=0;i<60;i++){
-    const n = clone(nTpl);
-    n.id = nid++;
-    n.title = "【量産"+pad(i+1,3)+"】お知らせサンプル";
-    n.when = "12/"+pad((i % 28)+1,2)+" 10:00";
-    n.eventId = null;
-    state.notifications.push(n);
-  }
-  /* --- 取引 +40件 --- */
-  const tTpl = clone(state.transactions[0]);
-  for(let i=0;i<40;i++){
-    const t = clone(tTpl);
-    t.id = nid++;
-    t.partner = "量産相手"+pad(i+1,3)+"さん";
-    t.eventId = null;
-    state.transactions.push(t);
-  }
-  document.title = document.title + "（大量データ確認用）";
-  render();
-})();
 </script>
 </body>
 </html>
