@@ -654,6 +654,7 @@
   .events-sortbar .seg button{flex:0 1 auto;padding-left:12px;padding-right:12px;}
   #list-body-events .list-controls{margin-bottom:8px;}
   .page-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;}
+  .page-tabs .page-tab-gap{display:flex;align-items:center;color:#b06;opacity:.55;padding:0 1px;}
   .page-tabs button{border:2px solid var(--pink-mid);background:#fff;color:var(--pink-dark);
     border-radius:999px;min-height:44px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer;}
   .page-tabs button.on{background:var(--pink-dark);color:#fff;border-color:var(--pink-dark);
@@ -6506,7 +6507,9 @@ function openEventInfoTab(id){
 }
 function viewHome(){
   const spent=state.monthSpent, budget=budgetForMonth("2026-12"), pct=Math.round(spent/budget*100);
-  const upcoming=state.events.filter(e=>e.date>="2026-12-19" && ["検討中","抽選申込中","入金待ち","参加予定"].includes(repStatus(e)))
+  /* 直近の参加イベントは明日以降から出す。当日分は上の「今日の公演」に
+     詳しく出るため、ここでは重複させない（2026-12-25決定） */
+  const upcoming=state.events.filter(e=>e.date>"2026-12-19" && ["検討中","抽選申込中","入金待ち","参加予定"].includes(repStatus(e)))
     .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,3);
   const todos=homeTodoItems(spent,budget,pct);
   const todoOpen=!!state.homeTodoOpen&&todos.length>0;
@@ -7011,7 +7014,7 @@ function hiddenCancelledCount(){
 }
 /* イベント一覧の並び替え。初期値は「これから開催」順で、
    今日以降を開催日時が近い順に並べ、その後に過去分を新しい順に並べる。
-   開催日順（近い順／遠い順）も切り替えられる。 */
+   開催日順（古い順／新しい順）も切り替えられる。 */
 function sortEventsForList(rows){
   if(state.eventSort==="far") return rows.slice().sort(byEventDate).reverse();
   if(state.eventSort==="near") return rows.slice().sort(byEventDate);
@@ -7498,8 +7501,8 @@ function viewEvents(){
     <div class="events-sortbar">
     <div class="seg">
     <button class="${state.eventSort!=="near"&&state.eventSort!=="far"?"on":""}" aria-pressed="${state.eventSort!=="near"&&state.eventSort!=="far"}" onclick="state.eventSort='upcoming';listUi('events').page=1;render()">これから開催順</button>
-    <button class="${state.eventSort==="near"?"on":""}" aria-pressed="${state.eventSort==="near"}" aria-label="開催日：近い順" onclick="state.eventSort='near';listUi('events').page=1;render()">近い順</button>
-    <button class="${state.eventSort==="far"?"on":""}" aria-pressed="${state.eventSort==="far"}" aria-label="開催日：遠い順" onclick="state.eventSort='far';listUi('events').page=1;render()">遠い順</button>
+    <button class="${state.eventSort==="near"?"on":""}" aria-pressed="${state.eventSort==="near"}" aria-label="開催日：古い順" onclick="state.eventSort='near';listUi('events').page=1;render()">古い順</button>
+    <button class="${state.eventSort==="far"?"on":""}" aria-pressed="${state.eventSort==="far"}" aria-label="開催日：新しい順" onclick="state.eventSort='far';listUi('events').page=1;render()">新しい順</button>
     </div>
     </div>
   </div>
@@ -13077,8 +13080,8 @@ function viewEventDetail(){
     ${e.description?`<div class="kv"><span class="muted">説明</span><span style="text-align:right">${maskMoneyText(esc(e.description))}</span></div>`:""}
     ${hasPhases
       ? `<div class="kv"><span class="muted">申込方法</span><span>${visiblePhases(e).visible.map(p=>esc(p.name)).join("／")}</span></div>`
-      : `<div class="kv"><span class="muted">申込期限</span><span>${esc(e.applyDeadline||"—")}</span></div>
-    <div class="kv"><span class="muted">入金期限</span><span class="bold" style="color:var(--pink-dark)">${e.status==="入金待ち" && e.userPayDeadline ? fmtDateTime(e.userPayDeadline) : esc(e.payDeadline||"—")}</span></div>`}
+      : `<div class="kv"><span class="muted">申込期限</span><span>${e.applyDeadlineISO ? fmtDateTime(e.applyDeadlineISO) : esc(e.applyDeadline||"—")}</span></div>
+    <div class="kv"><span class="muted">入金期限</span><span class="bold" style="color:var(--pink-dark)">${(e.userPayDeadline||e.payDeadlineISO) ? fmtDateTime(e.userPayDeadline||e.payDeadlineISO) : "—"}</span></div>`}
     ${checkItemsHtml(e,e.id)}
   </div>
   ${deadlinesHtml(e)}
@@ -14205,6 +14208,20 @@ function updateParticipationTicketOptions(eventId,status){
   });
   return true;
 }
+/* 部があるイベントで、申込受付による登録ができない場合は、
+   参加登録は部の選択が必須（部を1つ以上選ばないと登録できない）。
+   2026-12-24決定（部があるイベントの参加ステータスは部ごとだけ）と
+   ボタン無効化の統一ルールに基づく。 */
+function participationNeedsPartChoice(e){
+  return eventParts(e).length>0 && (!hasSystems(e) || registrablePhases(e).length===0);
+}
+function updateParticipationSubmitState(eventId){
+  const btn=document.getElementById("part-submit-"+eventId);
+  if(!btn) return;
+  const e=state.events.find(x=>x.id===eventId);
+  if(!e||!participationNeedsPartChoice(e)) return;
+  btn.disabled=document.querySelectorAll(".part-choice-"+eventId+":checked").length===0;
+}
 function participationFormHtml(e){
   const phases=registrablePhases(e);
   const registrableParts=eventParts(e).filter(part=>!part.status||part.status==="キャンセル");
@@ -14214,6 +14231,9 @@ function participationFormHtml(e){
     .filter(st=>allowedStatusesOf(e).includes(st));
   const draft=state.participationCardDrafts[e.id]||null;
   const draftStatus=draft&&initialOptions.includes(draft.status)?draft.status:null;
+  const draftPartChoices=draft&&draft.partChoices?draft.partChoices.map(String):[];
+  const selectedPartCount=registrableParts.filter(p=>draftPartChoices.includes(String(p.id))).length;
+  const submitDisabled=!canRegister || (participationNeedsPartChoice(e) && selectedPartCount===0);
   const initialStatus=draftStatus || (initialOptions.includes(state.participationStatus)
     ? state.participationStatus : "検討中");
   const initialStreaming=statusUsesStreamingTicket(initialStatus);
@@ -14236,7 +14256,7 @@ function participationFormHtml(e){
       ${eventParts(e).map(part=>`<label class="checkrow">
         <input type="checkbox" class="part-choice-${e.id}" value="${esc(part.id)}"
           ${draft&&draft.partChoices&&draft.partChoices.map(String).includes(String(part.id))?"checked":""}
-          ${part.status&&part.status!=="キャンセル"?"disabled":""} onchange="markParticipationCardDirty()">
+          ${part.status&&part.status!=="キャンセル"?"disabled":""} onchange="markParticipationCardDirty();updateParticipationSubmitState(${e.id})">
         <span class="grow"><span class="bold">${esc(partLabel(part))}</span>
         <span class="pill ${statusPill(part.status)}">${statusLabel(part.status||null)}</span></span>
       </label>`).join("")}`:""}
@@ -14262,7 +14282,7 @@ function participationFormHtml(e){
     </select>
     ${hasStreaming(e)&&hasTicketKind(e,true)?'':""}
     <div style="height:14px"></div>
-    <button class="btn" ${canRegister?"":"disabled"} onclick="submitParticipation(${e.id})">🙋 このイベントに参加登録する</button>
+    <button class="btn" id="part-submit-${e.id}" ${submitDisabled?"disabled":""} onclick="submitParticipation(${e.id})">🙋 このイベントに参加登録する</button>
     <div style="height:8px"></div>
     <button class="btn sub small-btn" onclick="openEvent(${e.id})">イベント詳細を見る</button>
   </div>`;
@@ -14369,6 +14389,11 @@ function submitParticipation(eventId){
      && (!Number.isInteger(+ticketQty) || +ticketQty<1 || +ticketQty>99)){
     captureParticipationCardDraft(eventId);
     toast("チケット枚数は1〜99の整数で入力してください");
+    return;
+  }
+  if(e0 && participationNeedsPartChoice(e0) && partChoices.length===0){
+    captureParticipationCardDraft(eventId);
+    toast("参加する部を1つ以上選んでください");
     return;
   }
   const phase0=e0?findPhase(e0,phaseId):null;
@@ -15787,10 +15812,22 @@ function scrollToPageTabsAnchor(anchor){
 function listPageTabsHtml(opts){
   const pg=opts.paged;
   if(!pg||pg.pageCount<=1) return "";
+  /* ページ数が多いときは最初・最後と現在ページの前後だけを出し、間は省略する
+     （タブの行数が件数に比例して増えないようにする。2026-12-25決定） */
+  let nums;
+  if(pg.pageCount<=7){ nums=Array.from({length:pg.pageCount},(_,i)=>i+1); }
+  else{
+    const keep=new Set([1,pg.pageCount]);
+    for(let n=pg.page-2;n<=pg.page+2;n++){ if(n>=1&&n<=pg.pageCount) keep.add(n); }
+    nums=[...keep].sort((a,b)=>a-b);
+  }
+  let prev=0;
   return `<div class="page-tabs" role="tablist" aria-label="ページ">`+
-    Array.from({length:pg.pageCount},(_,i)=>i+1).map(n=>{
+    nums.map(n=>{
+      const gap=(prev&&n-prev>1)?`<span class="page-tab-gap" aria-hidden="true">…</span>`:"";
+      prev=n;
       const setter=opts.pageClick?opts.pageClick(n):opts.onPage+"("+n+")";
-      return `<button type="button" role="tab" aria-selected="${n===pg.page?"true":"false"}"
+      return gap+`<button type="button" role="tab" aria-selected="${n===pg.page?"true":"false"}"
         class="${n===pg.page?"on":""}" onclick="var __pa=pageTabsScrollAnchor(this); ${setter}; scrollToPageTabsAnchor(__pa);">${n}</button>`;}).join("")+
     `</div>`;
 }
@@ -21031,7 +21068,8 @@ function expensePriceDetailLabel(r){
   return "";
 }
 function goodsAcquisitionHistoryHtml(){
-  const rows=(state.expenseRecords||[]).filter(r=>r.acquireMode).slice(0,10);
+  /* 獲得履歴なので売却は出さない（売却は履歴画面で見る。2026-12-25決定） */
+  const rows=(state.expenseRecords||[]).filter(r=>r.acquireMode&&r.acquireMode!=="売却").slice(0,10);
   if(!rows.length) return "";
   return `<h3 class="sec">🧾 最近のグッズ獲得履歴</h3><div class="card">${rows.map(r=>
     `<div class="kv"><span><span class="pill ${r.acquireMode==="特典・景品"?"amber":r.acquireMode==="福袋"?"violet":"mint"}">${esc(r.acquireMode)}</span>${maskMoneyText(esc(r.label))}${manualPricePillHtml(r)}
@@ -21168,7 +21206,8 @@ function viewExpense(){
         <p class="muted small" style="margin:2px 0 0">${selectedEvents.length>1
           ? "共通支出として、入力した金額を合計で1回だけ集計します。"
           : "1件選択のため、このイベントの支出内訳に含めて登録します。"}</p>`
-      : '<p class="muted small">紐付けるイベントを1つ以上選んでください。</p>'}`}`}
+      : ''}`}`}
+    ${(()=>{const miss=otherExpenseMissingItems(d);return `<p class="muted small" id="ex-other-missing" style="margin:12px 0 0;${miss.length?"":"display:none"}">${miss.length?"未入力："+miss.join("・"):""}</p>`;})()}
     <div style="height:14px"></div><button type="button" class="btn" id="ex-other-submit" ${otherExpenseSubmitReady(d)?"":"disabled"} onclick="submitOtherExpense()">その他支出を登録する</button></div>`;
   } else {
     const d=ensureRefundExpenseDraft();
@@ -21948,9 +21987,32 @@ function otherExpenseSubmitReady(d){
       &&state.trips.some(t=>String(t.id)===String(d.tripId)));
   return Array.isArray(d.eventIds)&&d.eventIds.some(id=>evById(id));
 }
+/* 登録できない理由（不足している必須項目）をボタンの上の1行にまとめて出す。
+   項目ごとの警告文は並べない（2026-12-25決定）。内容は任意のため含めない。 */
+function otherExpenseMissingItems(d){
+  if(!d) return [];
+  const items=[];
+  if(!(Number(d.amount)>0)) items.push("金額");
+  if(!d.date) items.push("支払日");
+  if(d.targetMode==="trip"){
+    if(!(d.tripId!==""&&d.tripId!=null
+      &&state.trips.some(t=>String(t.id)===String(d.tripId))))
+      items.push("紐付け先の遠征グループ");
+  } else if(!Array.isArray(d.eventIds)||!d.eventIds.some(id=>evById(id))){
+    items.push("紐付け先イベント");
+  }
+  return items;
+}
 function refreshOtherSubmitButton(){
+  const d=ensureOtherExpenseDraft();
   const btn=document.getElementById("ex-other-submit");
-  if(btn) btn.disabled=!otherExpenseSubmitReady(ensureOtherExpenseDraft());
+  if(btn) btn.disabled=!otherExpenseSubmitReady(d);
+  const miss=document.getElementById("ex-other-missing");
+  if(miss){
+    const items=otherExpenseMissingItems(d);
+    miss.textContent=items.length?("未入力："+items.join("・")):"";
+    miss.style.display=items.length?"":"none";
+  }
 }
 function ensureOtherExpenseDraft(eventId){
   if(!state.otherExpenseDraft)
